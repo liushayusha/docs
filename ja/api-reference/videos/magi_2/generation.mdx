@@ -1,0 +1,836 @@
+---
+title: 'Magi-2 動画生成'
+description: |
+  - Sand AIの動画生成モデル。1080p固定出力、同期音声付き
+  - フルリファレンスと開始・終了フレームの2つの動画生成モードに対応（両モードは排他的）
+  - フルリファレンスモードは画像最大10枚、動画最大5本、音声最大5本、合計20素材まで対応
+  - 4〜30秒の動画長、複数のアスペクト比に対応し、タスクIDを非同期で返却
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+<Note>
+Magi-2 の AIReiter におけるモデル名は `magi_2` であり、Sand AI の動画生成モデルです。出力解像度は 1080p に固定されており、デフォルトで映像と同期した音声を生成し、4〜30秒の動画時間をサポートしています。
+</Note>
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  すべてのエンドポイントで、Bearer Token による認証が必要です。
+
+  <a href={apiKeyUrl} target="_blank">API Key 管理ページ</a>にアクセスして API Key を取得し、リクエストヘッダーに以下を追加してください：
+
+  ```
+  Authorization: Bearer YOUR_API_KEY
+  ```
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  モデル名。以下の値を固定で使用します：
+
+  * `magi_2`
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  モデルパラメータオブジェクト。
+
+  <Expandable title="params オブジェクトのプロパティ">
+    <ParamField body="prompt" type="string" required>
+      動画生成のためのテキスト記述。
+
+      被写体、シーン、動作、カメラワーク、視覚スタイル、セリフ、および環境音を記述することをお勧めします。
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      参照モード。参照素材の使用方法を決定します：
+
+      * `all_reference` - 全参照モード。参照画像、参照動画、および参照音声を使用できます。素材を渡さない場合はテキストから動画を生成します
+      * `first_last_frame` - 開始・終了フレームモード。開始フレームとオプションの終了フレーム画像を使用します
+
+      これら2つのモードは排他的であり、1回のリクエストでいずれか一方のみを使用できます。
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      参照画像の URL。
+
+      * `all_reference` モード：最大 10 枚の画像。1枚あたり最大 30MB
+      * `first_last_frame` モード：1〜2 枚の画像。順番に開始フレームとオプションの終了フレームとして使用されます。1枚あたり最大 30MB
+
+      URL はパブリックネットワークから直接アクセス可能である必要があります。
+    </ParamField>
+
+    <ParamField body="end_image_url" type="string">
+      終了フレーム画像の URL。`first_last_frame` モードでのみ有効です。
+
+      終了フレームを `image_url` 配列の 2 番目の画像として渡すこともできます。両方が同時に渡された場合は `end_image_url` が優先されます。1枚あたり最大 30MB で、URL はパブリックネットワークから直接アクセス可能である必要があります。
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      参照動画の URL。`all_reference` モードでのみ有効で、最大 5 つの参照動画をサポートします。
+
+      動画の要件：
+
+      * 1つの動画の長さは 2〜30 秒、すべての参照動画の合計は 30 秒以内
+      * 1つの動画につき最大 200MB
+
+      <Warning>`first_last_frame` モードではこのパラメータを渡さないでください。</Warning>
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      参照音声の URL。`all_reference` モードでのみ有効で、最大 5 つの音声をサポートします。
+
+      音声の要件：
+
+      * 1つの音声の長さは 2〜30 秒、すべての参照音声の合計は 30 秒以内
+      * WAV、MP3 をサポート
+      * 1つの音声につき最大 15MB
+
+      <Warning>`first_last_frame` モードではこのパラメータを渡さないでください。</Warning>
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="1080p">
+      動画の解像度。`1080p` に固定されています。
+
+      デフォルト値は `1080p` であり、省略可能です。その他の値を渡すと拒否されます。
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      出力動画の長さ（秒単位）。
+
+      `4` から `30` までの整数をサポートし、デフォルトは `5` です。
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="16:9">
+      動画のアスペクト比：
+
+      * `21:9` - ウルトラワイド
+      * `16:9` - 横向き（デフォルト値）
+      * `9:16` - 縦向き
+      * `4:3` - 標準横向き
+      * `3:4` - 標準縦向き
+      * `1:1` - 正方形
+
+      `first_last_frame` モードでは `21:9` はサポートされておらず、渡しても無視され、アスペクト比は開始フレーム画像に従います。
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      動画と同期した音声を生成するかどうか。
+
+      * `true` - 音声を生成する（デフォルト値）
+      * `false` - 音声を生成しない（完成した動画にオーディオトラックは含まれません）
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  リクエスト元のタスク ID。
+
+  呼び出し元によって生成され、一意性が保証されている必要があります。英字、数字、アンダースコア、ハイフンをサポートし、長さは 1〜64 文字です。後続の処理でこの ID を使用してタスクのステータスと結果をクエリします。
+</ParamField>
+
+## Response
+
+<ResponseField name="out_task_id" type="string">
+  リクエスト元のタスク ID。結果の照会に使用できます。
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  初期ステータス。通常は `"pending"` です。
+</ResponseField>
+
+<ResponseField name="estimated_credits" type="number">
+  推定消費クレジット。
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  作成日時（ISO 8601 形式）。
+</ResponseField>
+
+## Query Task
+
+Magi-2 は非同期処理を採用しています。送信が成功したら、同じ `out_task_id` を使用してタスクを照会します：
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "magi_2_task_123456"
+  }'
+```
+
+タスクが完了すると、レスポンスの `output` 配列に生成された動画の URL が含まれます。すべてのフィールドについては、[タスクステータスの取得](/ja/api-reference/tasks/status)を参照してください。
+
+## Request Examples
+
+<RequestExample>
+  ```bash cURL（テキストから動画生成）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "magi_2",
+      "params": {
+        "prompt": "夕暮れの海岸道路、レトロなスポーツカーがカーブを走り抜け、ローアングルのカメラが追従、波の音とエンジン音が鮮明、シネマティックなカラーグレーディング",
+        "type": "all_reference",
+        "resolution": "1080p",
+        "video_length": 8,
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      },
+      "out_task_id": "magi_2_t2v_123456"
+    }'
+  ```
+
+  ```bash cURL（最初と最後のフレームモード）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "magi_2",
+      "params": {
+        "prompt": "早朝の都市のスカイラインから夜景のライトへと自然に移り変わり、カメラがゆっくりとズームインする",
+        "type": "first_last_frame",
+        "image_url": [
+          "https://example.com/first-frame.jpg"
+        ],
+        "end_image_url": "https://example.com/last-frame.jpg",
+        "resolution": "1080p",
+        "video_length": 10,
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      },
+      "out_task_id": "magi_2_frames_123456"
+    }'
+  ```
+
+  ```bash cURL（マルチモーダル参照モード）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "magi_2",
+      "params": {
+        "prompt": "シネマティックなショートフィルム：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に従い、BGMは参照音声を使用、カメラがゆっくりと前進し、自然な環境音",
+        "type": "all_reference",
+        "image_url": [
+          "https://example.com/character.jpg",
+          "https://example.com/scene.jpg"
+        ],
+        "video_url": ["https://example.com/motion-reference.mp4"],
+        "audio_url": ["https://example.com/music-reference.mp3"],
+        "resolution": "1080p",
+        "video_length": 8,
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      },
+      "out_task_id": "magi_2_reference_123456"
+    }'
+  ```
+
+  ```python Python
+  import requests
+
+  url = "https://aireiter.com/api/openapi/submit"
+
+  payload = {
+      "model": "magi_2",
+      "params": {
+          "prompt": "シネマティックなショートフィルム：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に従い、BGMは参照音声を使用、カメラがゆっくりと前進し、自然な環境音",
+          "type": "all_reference",
+          "image_url": ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+          "video_url": ["https://example.com/motion-reference.mp4"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
+          "resolution": "1080p",
+          "video_length": 8,
+          "aspect_ratio": "16:9",
+          "generate_audio": True
+      },
+      "out_task_id": "magi_2_reference_123456"
+  }
+
+  headers = {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(url, json=payload, headers=headers)
+
+  print(response.json())
+  ```
+
+  ```javascript JavaScript
+  const url = "https://aireiter.com/api/openapi/submit";
+
+  const payload = {
+    model: "magi_2",
+    params: {
+      prompt: "シネマティックなショートフィルム：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に従い、BGMは参照音声を使用、カメラがゆっくりと前進し、自然な環境音",
+      type: "all_reference",
+      image_url: ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+      video_url: ["https://example.com/motion-reference.mp4"],
+      audio_url: ["https://example.com/music-reference.mp3"],
+      resolution: "1080p",
+      video_length: 8,
+      aspect_ratio: "16:9",
+      generate_audio: true
+    },
+    out_task_id: "magi_2_reference_123456"
+  };
+
+  const headers = {
+    "Authorization": "Bearer <token>",
+    "Content-Type": "application/json"
+  };
+
+  fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(payload)
+  })
+    .then(response => response.json())
+    .then(data => console.log(data))
+    .catch(error => console.error('Error:', error));
+  ```
+
+  ```go Go
+  package main
+
+  import (
+      "bytes"
+      "encoding/json"
+      "fmt"
+      "io/ioutil"
+      "net/http"
+  )
+
+  func main() {
+      url := "https://aireiter.com/api/openapi/submit"
+
+      payload := map[string]interface{}{
+          "model": "magi_2",
+          "params": map[string]interface{}{
+              "prompt": "シネマティックなショートフィルム：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に従い、BGMは参照音声を使用、カメラがゆっくりと前進し、自然な環境音",
+              "type": "all_reference",
+              "image_url": []interface{}{
+                  "https://example.com/character.jpg",
+                  "https://example.com/scene.jpg",
+              },
+              "video_url": []interface{}{
+                  "https://example.com/motion-reference.mp4",
+              },
+              "audio_url": []interface{}{
+                  "https://example.com/music-reference.mp3",
+              },
+              "resolution":   "1080p",
+              "video_length": 8,
+              "aspect_ratio": "16:9",
+              "generate_audio": true,
+          },
+          "out_task_id": "magi_2_reference_123456",
+      }
+
+      jsonData, _ := json.Marshal(payload)
+
+      req, _ := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+      req.Header.Set("Authorization", "Bearer <token>")
+      req.Header.Set("Content-Type", "application/json")
+
+      client := &http.Client{}
+      resp, err := client.Do(req)
+      if err != nil {
+          panic(err)
+      }
+      defer resp.Body.Close()
+
+      body, _ := ioutil.ReadAll(resp.Body)
+      fmt.Println(string(body))
+  }
+  ```
+
+  ```java Java
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.net.URI;
+
+  public class Main {
+      public static void main(String[] args) throws Exception {
+          String url = "https://aireiter.com/api/openapi/submit";
+
+          String payload = """
+              {
+                "model": "magi_2",
+                "params": {
+                  "prompt": "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用。カメラはゆっくりと前進し、環境音は自然",
+                  "type": "all_reference",
+                  "image_url": [
+                    "https://example.com/character.jpg",
+                    "https://example.com/scene.jpg"
+                  ],
+                  "video_url": [
+                    "https://example.com/motion-reference.mp4"
+                  ],
+                  "audio_url": [
+                    "https://example.com/music-reference.mp3"
+                  ],
+                  "resolution": "1080p",
+                  "video_length": 8,
+                  "aspect_ratio": "16:9",
+                  "generate_audio": true
+                },
+                "out_task_id": "magi_2_reference_123456"
+              }
+          """;
+
+          HttpClient client = HttpClient.newHttpClient();
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create(url))
+              .header("Authorization", "Bearer <token>")
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+
+          HttpResponse<String> response = client.send(request,
+              HttpResponse.BodyHandlers.ofString());
+
+          System.out.println(response.body());
+      }
+  }
+  ```
+
+  ```php PHP
+  <?php
+
+  $url = "https://aireiter.com/api/openapi/submit";
+
+  $payload = [
+      "model" => "magi_2",
+      "params" => [
+          "prompt" => "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用。カメラはゆっくりと前進し、環境音は自然",
+          "type" => "all_reference",
+          "image_url" => ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+          "video_url" => ["https://example.com/motion-reference.mp4"],
+          "audio_url" => ["https://example.com/music-reference.mp3"],
+          "resolution" => "1080p",
+          "video_length" => 8,
+          "aspect_ratio" => "16:9",
+          "generate_audio" => true
+      ],
+      "out_task_id" => "magi_2_reference_123456"
+  ];
+
+  $ch = curl_init($url);
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+  curl_setopt($ch, CURLOPT_POST, true);
+  curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      "Authorization: Bearer <token>",
+      "Content-Type: application/json"
+  ]);
+
+  $response = curl_exec($ch);
+  curl_close($ch);
+
+  echo $response;
+  ?>
+  ```
+
+  ```ruby Ruby
+  require 'net/http'
+  require 'json'
+  require 'uri'
+
+  url = URI("https://aireiter.com/api/openapi/submit")
+
+  payload = {
+    model: "magi_2",
+    params: {
+      prompt: "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用。カメラはゆっくりと前進し、環境音は自然",
+      type: "all_reference",
+      image_url: ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+      video_url: ["https://example.com/motion-reference.mp4"],
+      audio_url: ["https://example.com/music-reference.mp3"],
+      resolution: "1080p",
+      video_length: 8,
+      aspect_ratio: "16:9",
+      generate_audio: true
+    },
+    out_task_id: "magi_2_reference_123456"
+  }
+
+  http = Net::HTTP.new(url.host, url.port)
+
+  request = Net::HTTP::Post.new(url)
+  request["Authorization"] = "Bearer <token>"
+  request["Content-Type"] = "application/json"
+  request.body = payload.to_json
+
+  response = http.request(request)
+  puts response.body
+  ```
+
+  ```swift Swift
+  import Foundation
+
+  let url = URL(string: "https://aireiter.com/api/openapi/submit")!
+
+  let payload: [String: Any] = [
+      "model": "magi_2",
+      "params": [
+          "prompt": "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用。カメラはゆっくりと前進し、環境音は自然",
+          "type": "all_reference",
+          "image_url": ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+          "video_url": ["https://example.com/motion-reference.mp4"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
+          "resolution": "1080p",
+          "video_length": 8,
+          "aspect_ratio": "16:9",
+          "generate_audio": true
+      ],
+      "out_task_id": "magi_2_reference_123456"
+  ]
+
+  var request = URLRequest(url: url)
+  request.httpMethod = "POST"
+  request.setValue("Bearer <token>", forHTTPHeaderField: "Authorization")
+  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+  request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+  let task = URLSession.shared.dataTask(with: request) { data, response, error in
+      if let error = error {
+          print("Error: \(error)")
+          return
+      }
+
+      if let data = data, let responseString = String(data: data, encoding: .utf8) {
+          print(responseString)
+      }
+  }
+
+  task.resume()
+  ```
+
+  ```csharp C#
+  using System;
+  using System.Net.Http;
+  using System.Text;
+  using System.Threading.Tasks;
+
+  class Program
+  {
+      static async Task Main(string[] args)
+      {
+          var url = "https://aireiter.com/api/openapi/submit";
+
+          var payload = @"
+                {
+                    ""model"": ""magi_2"",
+                    ""params"": {
+                        ""prompt"": ""映画風ショートフィルム：参考画像の人物が同じシーンに歩み寄り、動きのリズムは動画を参考にし、BGMには参考音声を使用、カメラがゆっくりと前進し、環境音は自然"",
+                        ""type"": ""all_reference"",
+                        ""image_url"": [
+                            ""https://example.com/character.jpg"",
+                            ""https://example.com/scene.jpg""
+                        ],
+                        ""video_url"": [
+                            ""https://example.com/motion-reference.mp4""
+                        ],
+                        ""audio_url"": [
+                            ""https://example.com/music-reference.mp3""
+                        ],
+                        ""resolution"": ""1080p"",
+                        ""video_length"": 8,
+                        ""aspect_ratio"": ""16:9"",
+                        ""generate_audio"": true
+                    },
+                    ""out_task_id"": ""magi_2_reference_123456""
+                }";
+
+          using var client = new HttpClient();
+          client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");
+
+          var content = new StringContent(payload, Encoding.UTF8, "application/json");
+          var response = await client.PostAsync(url, content);
+          var result = await response.Content.ReadAsStringAsync();
+
+          Console.WriteLine(result);
+      }
+  }
+  ```
+
+  ```c C
+  #include <stdio.h>
+  #include <curl/curl.h>
+
+  int main(void) {
+      CURL *curl;
+      CURLcode res;
+
+      curl_global_init(CURL_GLOBAL_DEFAULT);
+      curl = curl_easy_init();
+
+      if(curl) {
+          const char *url = "https://aireiter.com/api/openapi/submit";
+          const char *payload = "{\"model\":\"magi_2\",\"params\":{\"prompt\":\"映画風ショートフィルム：参考画像の人物が同じシーンに歩み寄り、動きのリズムは動画を参考にし、BGMには参考音声を使用、カメラがゆっくりと前進し、環境音は自然\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\",\"https://example.com/scene.jpg\"],\"video_url\":[\"https://example.com/motion-reference.mp4\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"resolution\":\"1080p\",\"video_length\":8,\"aspect_ratio\":\"16:9\",\"generate_audio\":true},\"out_task_id\":\"magi_2_reference_123456\"}";
+
+          struct curl_slist *headers = NULL;
+          headers = curl_slist_append(headers, "Authorization: Bearer <token>");
+          headers = curl_slist_append(headers, "Content-Type: application/json");
+
+          curl_easy_setopt(curl, CURLOPT_URL, url);
+          curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
+          curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+          res = curl_easy_perform(curl);
+
+          if(res != CURLE_OK) {
+              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+                      curl_easy_strerror(res));
+          }
+
+          curl_slist_free_all(headers);
+          curl_easy_cleanup(curl);
+      }
+
+      curl_global_cleanup();
+      return 0;
+  }
+  ```
+
+  ```objectivec Objective-C
+  #import <Foundation/Foundation.h>
+
+  int main(int argc, const char * argv[]) {
+      @autoreleasepool {
+          NSURL *url = [NSURL URLWithString:@"https://aireiter.com/api/openapi/submit"];
+
+          NSDictionary *payload = @{
+              @"model": @"magi_2",
+              @"params": @{
+                  @"prompt": @"映画風ショートフィルム：参考画像の人物が同じシーンに歩み寄り、動きのリズムは動画を参考にし、BGMには参考音声を使用、カメラがゆっくりと前進し、環境音は自然",
+                  @"type": @"all_reference",
+                  @"image_url": @[
+                      @"https://example.com/character.jpg",
+                      @"https://example.com/scene.jpg"
+                  ],
+                  @"video_url": @[@"https://example.com/motion-reference.mp4"],
+                  @"audio_url": @[@"https://example.com/music-reference.mp3"],
+                  @"resolution": @"1080p",
+                  @"video_length": @8,
+                  @"aspect_ratio": @"16:9",
+                  @"generate_audio": @YES
+              },
+              @"out_task_id": @"magi_2_reference_123456"
+          };
+
+          NSError *error;
+          NSData *jsonData = [NSJSONSerialization dataWithJSONObject:payload
+                                                            options:0
+                                                              error:&error];
+
+          NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+          [request setHTTPMethod:@"POST"];
+          [request setValue:@"Bearer <token>" forHTTPHeaderField:@"Authorization"];
+          [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+          [request setHTTPBody:jsonData];
+
+          NSURLSessionDataTask *task = [[NSURLSession sharedSession]
+              dataTaskWithRequest:request
+              completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                  if (error) {
+                      NSLog(@"Error: %@", error);
+                      return;
+                  }
+                  NSString *result = [[NSString alloc] initWithData:data
+                                                          encoding:NSUTF8StringEncoding];
+                  NSLog(@"%@", result);
+              }];
+
+          [task resume];
+          [[NSRunLoop mainRunLoop] run];
+      }
+      return 0;
+  }
+  ```
+
+  ```ocaml OCaml
+  (* Requires cohttp and yojson libraries *)
+  open Lwt
+  open Cohttp
+  open Cohttp_lwt_unix
+
+  let url = "https://aireiter.com/api/openapi/submit"
+
+  let payload = {|{
+    "model": "magi_2",
+    "params": {
+      "prompt": "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用、カメラはゆっくりと前進し、環境音は自然",
+      "type": "all_reference",
+      "image_url": [
+        "https://example.com/character.jpg",
+        "https://example.com/scene.jpg"
+      ],
+      "video_url": [
+        "https://example.com/motion-reference.mp4"
+      ],
+      "audio_url": [
+        "https://example.com/music-reference.mp3"
+      ],
+      "resolution": "1080p",
+      "video_length": 8,
+      "aspect_ratio": "16:9",
+      "generate_audio": true
+    },
+    "out_task_id": "magi_2_reference_123456"
+  }|}
+
+  let () =
+    let headers = Header.init ()
+      |> fun h -> Header.add h "Authorization" "Bearer <token>"
+      |> fun h -> Header.add h "Content-Type" "application/json"
+    in
+    let body = Cohttp_lwt.Body.of_string payload in
+
+    let response = Client.post ~headers ~body (Uri.of_string url) >>= fun (resp, body) ->
+      body |> Cohttp_lwt.Body.to_string >|= fun body_str ->
+      print_endline body_str
+    in
+    Lwt_main.run response
+  ```
+
+  ```dart Dart
+  import 'dart:convert';
+  import 'package:http/http.dart' as http;
+
+  void main() async {
+    final url = Uri.parse('https://aireiter.com/api/openapi/submit');
+
+    final payload = {
+          "model": "magi_2",
+          "params": {
+              "prompt": "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用、カメラはゆっくりと前進し、環境音は自然",
+              "type": "all_reference",
+              "image_url": ["https://example.com/character.jpg", "https://example.com/scene.jpg"],
+              "video_url": ["https://example.com/motion-reference.mp4"],
+              "audio_url": ["https://example.com/music-reference.mp3"],
+              "resolution": "1080p",
+              "video_length": 8,
+              "aspect_ratio": "16:9",
+              "generate_audio": true
+          },
+          "out_task_id": "magi_2_reference_123456"
+      };
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json'
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(response.body);
+  }
+  ```
+
+  ```r R
+  library(httr)
+  library(jsonlite)
+
+  url <- "https://aireiter.com/api/openapi/submit"
+
+  payload <- list(
+    model = "magi_2",
+    params = list(
+      prompt = "シネマティックな短編映像：参照画像の人物が同じシーンに歩み寄り、動きのリズムは参照動画に合わせ、BGMには参照音声を使用、カメラはゆっくりと前進し、環境音は自然",
+      type = "all_reference",
+      image_url = list(
+        "https://example.com/character.jpg",
+        "https://example.com/scene.jpg"
+      ),
+      video_url = list(
+        "https://example.com/motion-reference.mp4"
+      ),
+      audio_url = list(
+        "https://example.com/music-reference.mp3"
+      ),
+      resolution = "1080p",
+      video_length = 8,
+      aspect_ratio = "16:9",
+      generate_audio = TRUE
+    ),
+    out_task_id = "magi_2_reference_123456"
+  )
+
+  response <- POST(
+    url,
+    add_headers(
+      Authorization = "Bearer <token>",
+      `Content-Type` = "application/json"
+    ),
+    body = toJSON(payload, auto_unbox = TRUE),
+    encode = "raw"
+  )
+
+  cat(content(response, "text"))
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json 200
+{
+    "statusCode": 200,
+    "message": "",
+    "data": {
+        "out_task_id": "magi_2_reference_123456",
+        "status": "pending",
+        "estimated_credits": 100,
+        "created_at": "2025-12-22T06:03:28.242Z"
+    }
+}
+  ```
+
+  ```json 400
+    {
+        "statusCode": 400,
+        "message": "リクエストパラメータが無効です",
+        "ok": false
+    }
+  ```
+  ```json 401
+  {
+    "error": {
+      "code": 401,
+      "message": "認証に失敗しました。APIキーを確認してください"
+    }
+  }
+  ```
+
+  ```json 500
+  {
+    "error": {
+      "code": 500,
+      "message": "サーバー内部エラーが発生しました。しばらくしてからもう一度お試しください"
+    }
+  }
+  ```
+</ResponseExample>
+
+## Mode Rules
+
+| type | 利用可能な素材 | 素材の制限 |
+| --- | --- | --- |
+| `all_reference` | `image_url`、`video_url`、`audio_url` | 画像は最大10枚、動画は最大5本（合計 ≤30秒）、音声は最大5本（合計 ≤30秒）、参照素材は合計20件以下。素材を指定しない場合はテキストから動画生成（Text-to-Video）になります |
+| `first_last_frame` | `image_url`、`end_image_url` | 画像1〜2枚（1枚目は開始フレーム、2枚目は任意の終了フレーム）。`video_url`、`audio_url` は指定しないでください。`21:9` は非対応です |
+
+<Warning>
+すべての素材URLがパブリックネットワークから直接アクセス可能であることを確認してください。タスクは非同期で処理されるため、リクエストを送信したHTTP接続のまま最終的な動画の完成を待機しないでください。
+</Warning>

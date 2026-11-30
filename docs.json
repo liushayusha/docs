@@ -414,6 +414,13 @@
                 "pages": [
                   "zh/api-reference/videos/vidu-q4/generation"
                 ]
+              },
+              {
+                "group": "Magi-2",
+                "icon": "video",
+                "pages": [
+                  "zh/api-reference/videos/magi_2/generation"
+                ]
               }
             ]
           },
@@ -896,6 +903,13 @@
                 "icon": "video",
                 "pages": [
                   "en/api-reference/videos/vidu-q4/generation"
+                ]
+              },
+              {
+                "group": "Magi-2",
+                "icon": "video",
+                "pages": [
+                  "en/api-reference/videos/magi_2/generation"
                 ]
               }
             ]
@@ -1380,6 +1394,13 @@
                 "pages": [
                   "ja/api-reference/videos/vidu-q4/generation"
                 ]
+              },
+              {
+                "group": "Magi-2",
+                "icon": "video",
+                "pages": [
+                  "ja/api-reference/videos/magi_2/generation"
+                ]
               }
             ]
           },
@@ -1862,6 +1883,13 @@
                 "icon": "video",
                 "pages": [
                   "ko/api-reference/videos/vidu-q4/generation"
+                ]
+              },
+              {
+                "group": "Magi-2",
+                "icon": "video",
+                "pages": [
+                  "ko/api-reference/videos/magi_2/generation"
                 ]
               }
             ]

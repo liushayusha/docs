@@ -42,37 +42,37 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
-      参照画像のURLリスト（画像から画像への生成用）
+      画像から画像への生成（Image-to-Image）に使用する参照画像の URL リスト
 
-      * 最大9枚の画像
-      * 以下の2つの形式をサポート：
-        1. 公開アクセス可能なURL
-        2. Base64エンコード形式
-           * 完全なData URI形式を使用する必要があります：`data:image/{format};base64,{base64_data}`
-           * サポートされる画像フォーマット：jpeg、png、webp
+      * 最大 9 枚の画像
+      * 以下の 2 つの形式をサポートしています：
+        1. 一般公開されているアクセス可能な URL
+        2. Base64 エンコード形式
+           * 完全な Data URI 形式を使用する必要があります：`data:image/{形式};base64,{base64データ}`
+           * サポートされている画像形式：jpeg、png、webp
            * 例：`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABg...`
-           * ⚠️ 注意：`data:image/jpeg;base64,`というプレフィックスが必須で、base64画像サイズは10MB以下であること
+           * ⚠️ 注意：`data:image/jpeg;base64,` プレフィックス部分を含める必要があり、base64 画像のサイズは 10MB 以下である必要があります
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string">
       画像生成のアスペクト比
 
-      サポートされるアスペクト比：
+      サポートされているアスペクト比：
 
       * `1:1` - 正方形
-      * `3:2` - 横長 3:2
-      * `2:3` - 縦長 2:3
-      * `4:3` - 横長 4:3
-      * `3:4` - 縦長 3:4
-      * `16:9` - 横長ワイドスクリーン
-      * `9:16` - 縦長ワイドスクリーン
-      * `21:9` - 超ワイドスクリーン
+      * `3:2` - 横向き 3:2
+      * `2:3` - 縦向き 2:3
+      * `4:3` - 横向き 4:3
+      * `3:4` - 縦向き 3:4
+      * `16:9` - 横向きワイドスクリーン
+      * `9:16` - 縦向きスクリーン
+      * `21:9` - ウルトラワイドスクリーン
     </ParamField>
 
     <ParamField body="resolution" type="string" default="basic">
-      画像解像度
+      画像の解像度
 
-      サポートされる解像度：
+      サポートされている解像度：
 
       * `basic` - 基本解像度（デフォルト）
       * `high` - 高解像度
@@ -81,9 +81,9 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  発行元タスクID
+  リクエスト元タスク ID
 
-  ユーザー定義のタスク識別子、必須
+  ユーザー定義のタスク識別子（必須）
 </ParamField>
 
 ## Response
