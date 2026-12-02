@@ -78,8 +78,8 @@ const languageMap: Record<string, string> = {
 languageMap.tw = "Traditional Chinese";
 
 const openai = new OpenAI({
-  baseURL: "http://95.216.117.43:8356/v1",
-  apiKey: "sk-005a3af9e3d421100b561a97470d92a4fe6afa8b8a399d4787a8be5be31debaf",
+  baseURL: "http://135.181.3.185:18356/v1",
+  apiKey: "sk-d6f7b4004477e073a761134aad626faa0d0c6dc858707b55566e5b3115dff18d",
   // 默认 10 分钟超时 + SDK 内部重试 2 次，请求卡住时会挂起长达 30 分钟；重试由 translateSingleChunk 负责
   timeout: 300_000,
   maxRetries: 0,
@@ -606,7 +606,7 @@ async function translateSingleChunk(sourceLang: string, targetLang: string, text
   for (let attempt = 1; attempt <= MAX_TRANSLATE_RETRIES; attempt++) {
     try {
       const response = await openai.chat.completions.create({
-        model: process.env.TRANSLATE_MODEL || "gemini-4-argon-medium",
+        model: process.env.TRANSLATE_MODEL || "gemini-4-neon-medium",
         messages: [
           { role: "system", content: translateSystemPrompt },
           { role: "user", content: userPrompt },
