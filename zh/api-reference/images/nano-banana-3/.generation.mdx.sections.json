@@ -1,0 +1,37 @@
+[
+  {
+    "id": "__frontmatter__",
+    "hash": "e57db250",
+    "index": 0
+  },
+  {
+    "id": "__prologue__",
+    "hash": "23b6874f",
+    "index": 1
+  },
+  {
+    "id": "section-0-authorizations",
+    "hash": "83d46ba4",
+    "index": 2
+  },
+  {
+    "id": "section-1-body",
+    "hash": "86078b81",
+    "index": 3
+  },
+  {
+    "id": "section-2-response",
+    "hash": "bd0dbbf1",
+    "index": 4
+  },
+  {
+    "id": "section-3-查询结果",
+    "hash": "2b24f88a",
+    "index": 5
+  },
+  {
+    "id": "section-4-参数校验",
+    "hash": "444e6471",
+    "index": 6
+  }
+]

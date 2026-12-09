@@ -1,0 +1,729 @@
+---
+title: 'Nano Banana 3 Image Generation'
+description: |
+    - Asynchronous processing mode, returning a task ID for subsequent queries
+    - Supports text-to-image, image-to-image, and image editing, with up to 14 reference images
+    - Supports 1K / 2K / 4K / 8K output and transparent background
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+Nano Banana 3 was released by Google on 2026-12-08. Compared to Nano Banana 2.1, the reference image limit is increased from 10 to 14, adding 8K resolution, `4:1` / `1:4` / `8:1` / `1:8` aspect ratios, and `transparent` backgrounds. Each request generates only 1 image, with no `output_n` / `n` parameter; layer separation, SVG output, and masks are not supported.
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  All endpoints require Bearer Token authentication
+
+  Get your API Key:
+
+  Visit the <a href={apiKeyUrl} target="_blank">API Key Management page</a> to get your API Key
+
+  Add the following to the request header when making requests:
+
+  ```
+  Authorization: Bearer YOUR_API_KEY
+  ```
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  Model name, fixed as `"nano_banana_v3"`
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  Model parameters object
+
+  <Expandable title="params Object Properties">
+    <ParamField body="prompt" type="string" required>
+      Text description for image generation, or image editing instructions
+
+      * For text that needs to appear in the image, it is recommended to specify it in quotes, e.g., sign says "FRESH BREAD"
+      * When providing reference images, specify what to keep and what to change, e.g., change the cup to #1E6FD9, keep everything else unchanged
+      * Supports changing colors by hex color code and changing text by font name
+    </ParamField>
+
+    <ParamField body="image_url" type="string[]" default="[]">
+      List of reference image URLs for image-to-image / image editing
+
+      * Publicly accessible URLs, 0–14 images, used in the order provided
+      * If omitted, text-to-image generation is used
+      * Single image uploaded via web must not exceed 10 MB
+      * Does not support mask-based inpainting
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      Aspect ratio for image generation
+
+      * `auto` - Auto (default). Follows the reference image ratio when provided, or `1:1` without a reference image
+      * `1:1` - Square
+      * `3:2` - Landscape 3:2
+      * `2:3` - Portrait 2:3
+      * `4:3` - Landscape 4:3
+      * `3:4` - Portrait 3:4
+      * `5:4` - Landscape 5:4
+      * `4:5` - Portrait 4:5
+      * `16:9` - Landscape widescreen
+      * `9:16` - Portrait vertical
+      * `21:9` - Ultrawide
+      * `4:1` - Ultrawide banner
+      * `1:4` - Ultra-tall vertical banner
+      * `8:1` - Extreme-wide banner
+      * `1:8` - Extreme-tall vertical banner
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="1K">
+      Image resolution
+
+      * `1K` - Base resolution (default)
+      * `2K` - Standard resolution
+      * `4K` - HD resolution
+      * `8K` - Ultra-HD resolution, approximately 38 MB per image; be mindful of timeouts when downloading
+
+      Actual output pixels for common aspect ratios (for reference):
+
+      | resolution | aspect_ratio | Actual Pixels |
+      | --- | --- | --- |
+      | `1K` | `1:1` | 1024×1024 |
+      | `1K` | `16:9` | 1344×756 |
+      | `1K` | `1:8` | 352×2816 |
+      | `2K` | `16:9` | 2720×1530 |
+      | `4K` | `16:9` | 5440×3060 |
+      | `8K` | `16:9` | 10880×6120 |
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      Background processing mode
+
+      * `auto` - Auto (default), usually returns JPG
+      * `transparent` - Transparent background, always returns PNG with an alpha channel
+      * `opaque` - Opaque background, usually returns JPG
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  Initiator Task ID
+
+  User-defined task identifier, required. Supports only letters, numbers, `_`, and `-`, length 1-64
+</ParamField>
+
+## Response
+
+<ResponseField name="out_task_id" type="string">
+  Initiator task ID, which can be used to query results
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial status, fixed as `"pending"`
+</ResponseField>
+
+<ResponseField name="estimated_credits" type="number">
+  Estimated credits consumed
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Creation time (ISO format)
+</ResponseField>
+
+## Query Results
+
+After submitting successfully, call with the same `out_task_id`:
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "nb3_task_001"
+  }'
+```
+
+Task statuses include `pending`, `processing`, `completed`, and `failed`. Polling every 5 seconds is recommended. 1K typically completes in 15–20 seconds, occasionally taking 1–2 minutes; 4K / 8K takes approximately 0.5–1 minute. Once the task is completed, the resulting images are located in `data.output`, and the actual credits used are in `data.credits_used`.
+
+```json 200 (completed)
+{
+  "statusCode": 200,
+  "message": "",
+  "data": {
+    "task_id": "order_e9bBkU5kBZKI9QKaot1-d",
+    "status": "completed",
+    "created_at": "2026-12-09T07:15:42.000Z",
+    "out_task_id": "nb3_task_001",
+    "completed_at": "2026-12-09T07:15:55.000Z",
+    "credits_used": 3,
+    "output": [
+      {
+        "url": "https://static.aireiter.com/tmp/image-generator/20261209/example-item-0.jpg"
+      }
+    ]
+  },
+  "ok": true
+}
+```
+
+## Parameter Validation
+
+Parameter validation errors are returned immediately upon submission. The HTTP status code is still 200, with `ok` set to `true` and `statusCode` set to `400` in the response wrapper, and no credits are deducted. `message` contains the raw error message. Common values are as follows:
+
+| Scenario | Raw message |
+| --- | --- |
+| `image_url` exceeds 14 images | `Too many items for image_url: max 14` |
+| Invalid `aspect_ratio` | `Invalid aspect_ratio: "2:1". Allowed: [auto, 1:1, 3:2, 2:3, 4:3, 3:4, 5:4, 4:5, 16:9, 9:16, 21:9, 4:1, 1:4, 8:1, 1:8]` |
+| Invalid `resolution` | `Invalid resolution: "3K". Allowed: [1K, 2K, 4K, 8K]` |
+| Invalid `background` | `Invalid background: "green". Allowed: [auto, transparent, opaque]` |
+
+<RequestExample>
+  ```bash cURL (Text-to-Image)
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "Minimalist coffee poster: dark blue background, an iced Americano in the center, \"NB3\" and 2026 printed on the cup, crisp water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+        "aspect_ratio": "16:9",
+        "resolution": "2K"
+      },
+      "out_task_id": "nb3_task_001"
+    }'
+  ```
+
+  ```bash cURL (Reference Image Editing)
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "Change the cup to #1E6FD9, keep everything else unchanged",
+        "image_url": [
+          "https://example.com/cup.png"
+        ],
+        "aspect_ratio": "auto",
+        "resolution": "1K"
+      },
+      "out_task_id": "nb3_edit_001"
+    }'
+  ```
+
+  ```bash cURL (Transparent Background Sticker)
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "Cartoon sticker: a Shiba Inu wearing sunglasses, bold outline, flat color blocks",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "background": "transparent"
+      },
+      "out_task_id": "nb3_sticker_001"
+    }'
+  ```
+
+  ```python Python
+  import requests
+
+  url = "https://aireiter.com/api/openapi/submit"
+
+  payload = {
+      "model": "nano_banana_v3",
+      "params": {
+          "prompt": "Minimalist coffee poster: dark blue background, an iced Americano in the center, \"NB3\" and 2026 printed on the cup, crisp water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+          "aspect_ratio": "16:9",
+          "resolution": "2K"
+      },
+      "out_task_id": "nb3_task_001"
+  }
+
+  headers = {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(url, json=payload, headers=headers)
+
+  print(response.json())
+  ```
+
+  ```javascript JavaScript
+  const url = "https://aireiter.com/api/openapi/submit";
+
+  const payload = {
+    model: "nano_banana_v3",
+    params: {
+      prompt: "Minimalist coffee poster: dark blue background, an iced Americano in the center, \"NB3\" and 2026 printed on the cup, crisp water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+      aspect_ratio: "16:9",
+      resolution: "2K"
+    },
+    out_task_id: "nb3_task_001"
+  };
+
+  const headers = {
+    "Authorization": "Bearer <token>",
+    "Content-Type": "application/json"
+  };
+
+  fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(payload)
+  })
+    .then(response => response.json())
+    .then(data => console.log(data))
+    .catch(error => console.error('Error:', error));
+  ```
+
+  ```go Go
+  package main
+
+  import (
+      "bytes"
+      "encoding/json"
+      "fmt"
+      "io"
+      "net/http"
+  )
+
+  func main() {
+      url := "https://aireiter.com/api/openapi/submit"
+
+      payload := map[string]interface{}{
+          "model": "nano_banana_v3",
+          "params": map[string]interface{}{
+              "prompt":       "Minimalist coffee poster: dark blue background, an iced Americano in the center, \"NB3\" and 2026 printed on the cup, crisp water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+              "aspect_ratio": "16:9",
+              "resolution":   "2K",
+          },
+          "out_task_id": "nb3_task_001",
+      }
+
+      jsonData, _ := json.Marshal(payload)
+
+      req, _ := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+      req.Header.Set("Authorization", "Bearer <token>")
+      req.Header.Set("Content-Type", "application/json")
+
+      client := &http.Client{}
+      resp, err := client.Do(req)
+      if err != nil {
+          panic(err)
+      }
+      defer resp.Body.Close()
+
+      body, _ := io.ReadAll(resp.Body)
+      fmt.Println(string(body))
+  }
+  ```
+
+  ```java Java
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.net.URI;
+
+  public class Main {
+      public static void main(String[] args) throws Exception {
+          String url = "https://aireiter.com/api/openapi/submit";
+
+          String payload = """
+          {
+            "model": "nano_banana_v3",
+            "params": {
+              "prompt": "Minimalist coffee poster: dark blue background, an iced Americano in the center, \"NB3\" and 2026 printed on the cup, crisp water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+              "aspect_ratio": "16:9",
+              "resolution": "2K"
+            },
+            "out_task_id": "nb3_task_001"
+          }
+          """;
+
+          HttpClient client = HttpClient.newHttpClient();
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create(url))
+              .header("Authorization", "Bearer <token>")
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+
+          HttpResponse<String> response = client.send(request,
+              HttpResponse.BodyHandlers.ofString());
+
+          System.out.println(response.body());
+      }
+  }
+  ```
+
+  ```php PHP
+  <?php
+
+  $url = "https://aireiter.com/api/openapi/submit";
+
+  $payload = [
+      "model" => "nano_banana_v3",
+      "params" => [
+          "prompt" => "Minimalist coffee poster: dark blue background, an iced Americano in the center with \"NB3\" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top-right corner",
+          "aspect_ratio" => "16:9",
+          "resolution" => "2K"
+      ],
+      "out_task_id" => "nb3_task_001"
+  ];
+
+  $ch = curl_init($url);
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+  curl_setopt($ch, CURLOPT_POST, true);
+  curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      "Authorization: Bearer <token>",
+      "Content-Type: application/json"
+  ]);
+
+  $response = curl_exec($ch);
+  curl_close($ch);
+
+  echo $response;
+  ?>
+  ```
+
+  ```ruby Ruby
+  require 'net/http'
+  require 'json'
+  require 'uri'
+
+  url = URI("https://aireiter.com/api/openapi/submit")
+
+  payload = {
+    model: "nano_banana_v3",
+    params: {
+      prompt: "Minimalist coffee poster: dark blue background, an iced Americano in the center with \"NB3\" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top-right corner",
+      aspect_ratio: "16:9",
+      resolution: "2K"
+    },
+    out_task_id: "nb3_task_001"
+  }
+
+  http = Net::HTTP.new(url.host, url.port)
+  http.use_ssl = true
+
+  request = Net::HTTP::Post.new(url)
+  request["Authorization"] = "Bearer <token>"
+  request["Content-Type"] = "application/json"
+  request.body = payload.to_json
+
+  response = http.request(request)
+  puts response.body
+  ```
+
+  ```swift Swift
+  import Foundation
+
+  let url = URL(string: "https://aireiter.com/api/openapi/submit")!
+
+  let payload: [String: Any] = [
+      "model": "nano_banana_v3",
+      "params": [
+          "prompt": "Minimalist coffee poster: dark blue background, an iced Americano in the center with \"NB3\" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top-right corner",
+          "aspect_ratio": "16:9",
+          "resolution": "2K"
+      ],
+      "out_task_id": "nb3_task_001"
+  ]
+
+  var request = URLRequest(url: url)
+  request.httpMethod = "POST"
+  request.setValue("Bearer <token>", forHTTPHeaderField: "Authorization")
+  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+  request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+  let task = URLSession.shared.dataTask(with: request) { data, response, error in
+      if let error = error {
+          print("Error: \(error)")
+          return
+      }
+
+      if let data = data, let responseString = String(data: data, encoding: .utf8) {
+          print(responseString)
+      }
+  }
+
+  task.resume()
+  ```
+
+  ```csharp C#
+  using System;
+  using System.Net.Http;
+  using System.Text;
+  using System.Threading.Tasks;
+
+  class Program
+  {
+      static async Task Main(string[] args)
+      {
+          var url = "https://aireiter.com/api/openapi/submit";
+
+          var payload = @"{
+              ""model"": ""nano_banana_v3"",
+              ""params"": {
+                  ""prompt"": ""Minimalist coffee poster: dark blue background, an iced Americano in the center with \""NB3\"" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \""FRESH DAILY\"" in the top-right corner"",
+                  ""aspect_ratio"": ""16:9"",
+                  ""resolution"": ""2K""
+              },
+              ""out_task_id"": ""nb3_task_001""
+          }";
+
+          using var client = new HttpClient();
+          client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");
+
+          var content = new StringContent(payload, Encoding.UTF8, "application/json");
+          var response = await client.PostAsync(url, content);
+          var result = await response.Content.ReadAsStringAsync();
+
+          Console.WriteLine(result);
+      }
+  }
+  ```
+
+  ```c C
+  #include <stdio.h>
+  #include <curl/curl.h>
+
+  int main(void) {
+      CURL *curl;
+      CURLcode res;
+
+      curl_global_init(CURL_GLOBAL_DEFAULT);
+      curl = curl_easy_init();
+
+      if(curl) {
+          const char *url = "https://aireiter.com/api/openapi/submit";
+          const char *payload = "{"
+              "\"model\":\"nano_banana_v3\","
+              "\"params\":{"
+                  "\"prompt\":\"Minimalist coffee poster: dark blue background, an iced Americano in the center with \\\"NB3\\\" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \\\"FRESH DAILY\\\" in the top-right corner\","
+                  "\"aspect_ratio\":\"16:9\","
+                  "\"resolution\":\"2K\""
+              "},"
+              "\"out_task_id\":\"nb3_task_001\""
+          "}";
+
+          struct curl_slist *headers = NULL;
+          headers = curl_slist_append(headers, "Authorization: Bearer <token>");
+          headers = curl_slist_append(headers, "Content-Type: application/json");
+
+          curl_easy_setopt(curl, CURLOPT_URL, url);
+          curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
+          curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+          res = curl_easy_perform(curl);
+
+          if(res != CURLE_OK) {
+              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+                      curl_easy_strerror(res));
+          }
+
+          curl_slist_free_all(headers);
+          curl_easy_cleanup(curl);
+      }
+
+      curl_global_cleanup();
+      return 0;
+  }
+  ```
+
+  ```objectivec Objective-C
+  #import <Foundation/Foundation.h>
+
+  int main(int argc, const char * argv[]) {
+      @autoreleasepool {
+          NSURL *url = [NSURL URLWithString:@"https://aireiter.com/api/openapi/submit"];
+
+          NSDictionary *payload = @{
+              @"model": @"nano_banana_v3",
+              @"params": @{
+                  @"prompt": @"Minimalist coffee poster: dark blue background, an iced Americano in the center with \"NB3\" and 2026 printed on the cup, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top-right corner",
+                  @"aspect_ratio": @"16:9",
+                  @"resolution": @"2K"
+              },
+              @"out_task_id": @"nb3_task_001"
+          };
+
+          NSError *error;
+          NSData *jsonData = [NSJSONSerialization dataWithJSONObject:payload
+                                                            options:0
+                                                              error:&error];
+
+          NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+          [request setHTTPMethod:@"POST"];
+          [request setValue:@"Bearer <token>" forHTTPHeaderField:@"Authorization"];
+          [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+          [request setHTTPBody:jsonData];
+
+          NSURLSessionDataTask *task = [[NSURLSession sharedSession]
+              dataTaskWithRequest:request
+              completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                  if (error) {
+                      NSLog(@"Error: %@", error);
+                      return;
+                  }
+                  NSString *result = [[NSString alloc] initWithData:data
+                                                          encoding:NSUTF8StringEncoding];
+                  NSLog(@"%@", result);
+              }];
+
+          [task resume];
+          [[NSRunLoop mainRunLoop] run];
+      }
+      return 0;
+  }
+  ```
+
+  ```ocaml OCaml
+  (* Requires cohttp and yojson libraries *)
+  open Lwt
+  open Cohttp
+  open Cohttp_lwt_unix
+
+  let url = "https://aireiter.com/api/openapi/submit"
+
+  let payload = {|{
+    "model": "nano_banana_v3",
+    "params": {
+      "prompt": "Minimalist coffee poster: dark blue background, an iced Americano in the center, cup printed with \"NB3\" and 2026, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+      "aspect_ratio": "16:9",
+      "resolution": "2K"
+    },
+    "out_task_id": "nb3_task_001"
+  }|}
+
+  let () =
+    let headers = Header.init ()
+      |> fun h -> Header.add h "Authorization" "Bearer <token>"
+      |> fun h -> Header.add h "Content-Type" "application/json"
+    in
+    let body = Cohttp_lwt.Body.of_string payload in
+
+    let response = Client.post ~headers ~body (Uri.of_string url) >>= fun (resp, body) ->
+      body |> Cohttp_lwt.Body.to_string >|= fun body_str ->
+      print_endline body_str
+    in
+    Lwt_main.run response
+  ```
+
+  ```dart Dart
+  import 'dart:convert';
+  import 'package:http/http.dart' as http;
+
+  void main() async {
+    final url = Uri.parse('https://aireiter.com/api/openapi/submit');
+
+    final payload = {
+      'model': 'nano_banana_v3',
+      'params': {
+        'prompt': 'Minimalist coffee poster: dark blue background, an iced Americano in the center, cup printed with "NB3" and 2026, clear water droplets, soft side lighting, small text "FRESH DAILY" in the top right corner',
+        'aspect_ratio': '16:9',
+        'resolution': '2K'
+      },
+      'out_task_id': 'nb3_task_001'
+    };
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json'
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(response.body);
+  }
+  ```
+
+  ```r R
+  library(httr)
+  library(jsonlite)
+
+  url <- "https://aireiter.com/api/openapi/submit"
+
+  payload <- list(
+    model = "nano_banana_v3",
+    params = list(
+      prompt = "Minimalist coffee poster: dark blue background, an iced Americano in the center, cup printed with \"NB3\" and 2026, clear water droplets, soft side lighting, small text \"FRESH DAILY\" in the top right corner",
+      aspect_ratio = "16:9",
+      resolution = "2K"
+    ),
+    out_task_id = "nb3_task_001"
+  )
+
+  response <- POST(
+    url,
+    add_headers(
+      Authorization = "Bearer <token>",
+      `Content-Type` = "application/json"
+    ),
+    body = toJSON(payload, auto_unbox = TRUE),
+    encode = "raw"
+  )
+
+  cat(content(response, "text"))
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "message": "",
+    "data": {
+      "task_id": "",
+      "status": "pending",
+      "created_at": "2026-12-09T07:15:42.414Z",
+      "out_task_id": "nb3_task_001",
+      "estimated_credits": 3
+    },
+    "ok": true
+  }
+  ```
+
+  ```json 400
+  {
+    "statusCode": 400,
+    "message": "Too many items for image_url: max 14",
+    "ok": true
+  }
+  ```
+
+  ```json 401
+  {
+    "error": {
+      "code": 401,
+      "message": "Authentication failed, please check your API key"
+    }
+  }
+  ```
+
+  ```json 433
+  {
+    "error": {
+      "code": 433,
+      "message": "Insufficient account balance, please top up and try again"
+    }
+  }
+  ```
+
+  ```json 500
+  {
+    "error": {
+      "code": 500,
+      "message": "Internal server error, please try again later"
+    }
+  }
+  ```
+</ResponseExample>

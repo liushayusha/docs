@@ -1,0 +1,729 @@
+---
+title: 'Nano Banana 3 画像生成'
+description: |
+    - 非同期処理モード、後続のクエリ用にタスクIDを返却
+    - テキストから画像生成、画像から画像生成、画像編集に対応し、最大14枚の参照画像をサポート
+    - 1K / 2K / 4K / 8K 出力と透過背景に対応
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+Nano Banana 3 は Google により 2026-12-08 にリリースされました。Nano Banana 2.1 と比較して、参照画像の上限が10枚から14枚に引き上げられ、8K解像度、`4:1` / `1:4` / `8:1` / `1:8` のアスペクト比、および `transparent` 透過背景が新たに追加されました。1回のリクエストにつき生成される画像は1枚のみで、`output_n` / `n` パラメータはありません。レイヤー分割、SVG出力、マスクには対応していません。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  すべてのエンドポイントでBearer Tokenによる認証が必要です
+
+  API Keyの取得：
+
+  <a href={apiKeyUrl} target="_blank">API Key 管理ページ</a>にアクセスしてAPI Keyを取得してください
+
+  使用時はリクエストヘッダーに以下を追加してください：
+
+  ```
+  Authorization: Bearer YOUR_API_KEY
+  ```
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  モデル名、`"nano_banana_v3"` で固定
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  モデルパラメータオブジェクト
+
+  <Expandable title="params オブジェクトのプロパティ">
+    <ParamField body="prompt" type="string" required>
+      画像生成のテキスト説明、または画像編集の指示
+
+      * 画像内に表示させたい文字は引用符で明記することを推奨します。例：看板に "FRESH BREAD" と書かれている
+      * 参照画像を渡す場合は、残す部分と変更する部分を明記してください。例：カップを #1E6FD9 に変更し、その他はそのまま
+      * 16進数カラーコードによる色変更、フォント名による文字変更に対応
+    </ParamField>
+
+    <ParamField body="image_url" type="string[]" default="[]">
+      参照画像の URL リスト（画像から画像への生成 / 画像編集用）
+
+      * パブリックアクセス可能な URL、0–14枚、渡された順序で使用
+      * 未指定の場合はテキストから画像への生成
+      * Web からのアップロードは1枚あたり 10MB 以下
+      * マスク（mask）による部分再描画には非対応
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      画像生成のアスペクト比
+
+      * `auto` - 自動（デフォルト）。参照画像がある場合はその比率に従い、ない場合は `1:1`
+      * `1:1` - 正方形
+      * `3:2` - 横長 3:2
+      * `2:3` - 縦長 2:3
+      * `4:3` - 横長 4:3
+      * `3:4` - 縦長 3:4
+      * `5:4` - 横長 5:4
+      * `4:5` - 縦長 4:5
+      * `16:9` - 横長ワイド
+      * `9:16` - 縦長
+      * `21:9` - ウルトラワイド
+      * `4:1` - 超ワイドバナー
+      * `1:4` - 超縦長バナー
+      * `8:1` - 極ワイドバナー
+      * `1:8` - 極縦長バナー
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="1K">
+      画像解像度
+
+      * `1K` - 基本解像度（デフォルト）
+      * `2K` - 標準解像度
+      * `4K` - 高解像度
+      * `8K` - 超高解像度。1枚あたり約38MBのため、ダウンロード時のタイムアウトにご注意ください
+
+      よく使われる比率の実際の出力ピクセル数（参考）：
+
+      | resolution | aspect_ratio | 実際のピクセル数 |
+      | --- | --- | --- |
+      | `1K` | `1:1` | 1024×1024 |
+      | `1K` | `16:9` | 1344×756 |
+      | `1K` | `1:8` | 352×2816 |
+      | `2K` | `16:9` | 2720×1530 |
+      | `4K` | `16:9` | 5440×3060 |
+      | `8K` | `16:9` | 10880×6120 |
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      背景の処理方法
+
+      * `auto` - 自動（デフォルト）。通常は JPG を返します
+      * `transparent` - 透明背景。一律で透過チャンネル付きの PNG を返します
+      * `opaque` - 不透明背景。通常は JPG を返します
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  呼び出し元のタスク ID
+
+  ユーザー定義のタスク識別子（必須）。英数字、`_`、`-` のみ使用可能で、長さは1〜64文字
+</ParamField>
+
+## Response
+
+<ResponseField name="out_task_id" type="string">
+  リクエスト元のタスクID、結果の照会に使用できます
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  初期ステータス、`"pending"` で固定
+</ResponseField>
+
+<ResponseField name="estimated_credits" type="number">
+  推定消費クレジット
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  作成日時（ISO形式）
+</ResponseField>
+
+## 結果の照会
+
+送信が成功したら、同じ `out_task_id` を使用して呼び出します：
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "nb3_task_001"
+  }'
+```
+
+タスクのステータスには `pending`、`processing`、`completed`、`failed` があり、5秒ごとにポーリングすることを推奨します。1Kは通常15–20秒で完了し、まれに1–2分かかることがあります。4K / 8Kは約0.5–1分です。タスク完了後、結果画像は `data.output` に、実際に消費されたクレジットは `data.credits_used` に格納されます。
+
+```json 200（completed）
+{
+  "statusCode": 200,
+  "message": "",
+  "data": {
+    "task_id": "order_e9bBkU5kBZKI9QKaot1-d",
+    "status": "completed",
+    "created_at": "2026-12-09T07:15:42.000Z",
+    "out_task_id": "nb3_task_001",
+    "completed_at": "2026-12-09T07:15:55.000Z",
+    "credits_used": 3,
+    "output": [
+      {
+        "url": "https://static.aireiter.com/tmp/image-generator/20261209/example-item-0.jpg"
+      }
+    ]
+  },
+  "ok": true
+}
+```
+
+## パラメータ検証
+
+パラメータ検証は送信時に直接返されます。HTTPステータスコードは200のままで、レスポンスラッパーの `ok` は `true`、`statusCode` は `400` となり、課金されません。`message` は元のエラーメッセージで、主な値は以下の通りです：
+
+| シナリオ | message 原文 |
+| --- | --- |
+| `image_url` が14枚を超える場合 | `Too many items for image_url: max 14` |
+| `aspect_ratio` が不正 | `Invalid aspect_ratio: "2:1". Allowed: [auto, 1:1, 3:2, 2:3, 4:3, 3:4, 5:4, 4:5, 16:9, 9:16, 21:9, 4:1, 1:4, 8:1, 1:8]` |
+| `resolution` が不正 | `Invalid resolution: "3K". Allowed: [1K, 2K, 4K, 8K]` |
+| `background` が不正 | `Invalid background: "green". Allowed: [auto, transparent, opaque]` |
+
+<RequestExample>
+  ```bash cURL（テキストから画像）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップ本体に \"NB3\" と 2026 のプリント、鮮明な水滴、柔らかいサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+        "aspect_ratio": "16:9",
+        "resolution": "2K"
+      },
+      "out_task_id": "nb3_task_001"
+    }'
+  ```
+
+  ```bash cURL（参照画像による編集）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "カップを #1E6FD9 に変更し、その他はそのまま",
+        "image_url": [
+          "https://example.com/cup.png"
+        ],
+        "aspect_ratio": "auto",
+        "resolution": "1K"
+      },
+      "out_task_id": "nb3_edit_001"
+    }'
+  ```
+
+  ```bash cURL（透過背景ステッカー）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3",
+      "params": {
+        "prompt": "カートゥーンステッカー：サングラスをかけた柴犬1匹、太い輪郭線、単色ブロック",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "background": "transparent"
+      },
+      "out_task_id": "nb3_sticker_001"
+    }'
+  ```
+
+  ```python Python
+  import requests
+
+  url = "https://aireiter.com/api/openapi/submit"
+
+  payload = {
+      "model": "nano_banana_v3",
+      "params": {
+          "prompt": "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップ本体に \"NB3\" と 2026 のプリント、鮮明な水滴、柔らかいサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+          "aspect_ratio": "16:9",
+          "resolution": "2K"
+      },
+      "out_task_id": "nb3_task_001"
+  }
+
+  headers = {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(url, json=payload, headers=headers)
+
+  print(response.json())
+  ```
+
+  ```javascript JavaScript
+  const url = "https://aireiter.com/api/openapi/submit";
+
+  const payload = {
+    model: "nano_banana_v3",
+    params: {
+      prompt: "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップ本体に \"NB3\" と 2026 のプリント、鮮明な水滴、柔らかいサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+      aspect_ratio: "16:9",
+      resolution: "2K"
+    },
+    out_task_id: "nb3_task_001"
+  };
+
+  const headers = {
+    "Authorization": "Bearer <token>",
+    "Content-Type": "application/json"
+  };
+
+  fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(payload)
+  })
+    .then(response => response.json())
+    .then(data => console.log(data))
+    .catch(error => console.error('Error:', error));
+  ```
+
+  ```go Go
+  package main
+
+  import (
+      "bytes"
+      "encoding/json"
+      "fmt"
+      "io"
+      "net/http"
+  )
+
+  func main() {
+      url := "https://aireiter.com/api/openapi/submit"
+
+      payload := map[string]interface{}{
+          "model": "nano_banana_v3",
+          "params": map[string]interface{}{
+              "prompt":       "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップ本体に \"NB3\" と 2026 のプリント、鮮明な水滴、柔らかいサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+              "aspect_ratio": "16:9",
+              "resolution":   "2K",
+          },
+          "out_task_id": "nb3_task_001",
+      }
+
+      jsonData, _ := json.Marshal(payload)
+
+      req, _ := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+      req.Header.Set("Authorization", "Bearer <token>")
+      req.Header.Set("Content-Type", "application/json")
+
+      client := &http.Client{}
+      resp, err := client.Do(req)
+      if err != nil {
+          panic(err)
+      }
+      defer resp.Body.Close()
+
+      body, _ := io.ReadAll(resp.Body)
+      fmt.Println(string(body))
+  }
+  ```
+
+  ```java Java
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.net.URI;
+
+  public class Main {
+      public static void main(String[] args) throws Exception {
+          String url = "https://aireiter.com/api/openapi/submit";
+
+          String payload = """
+          {
+            "model": "nano_banana_v3",
+            "params": {
+              "prompt": "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップ本体に \"NB3\" と 2026 のプリント、鮮明な水滴、柔らかいサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+              "aspect_ratio": "16:9",
+              "resolution": "2K"
+            },
+            "out_task_id": "nb3_task_001"
+          }
+          """;
+
+          HttpClient client = HttpClient.newHttpClient();
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create(url))
+              .header("Authorization", "Bearer <token>")
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+
+          HttpResponse<String> response = client.send(request,
+              HttpResponse.BodyHandlers.ofString());
+
+          System.out.println(response.body());
+      }
+  }
+  ```
+
+  ```php PHP
+  <?php
+
+  $url = "https://aireiter.com/api/openapi/submit";
+
+  $payload = [
+      "model" => "nano_banana_v3",
+      "params" => [
+          "prompt" => "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+          "aspect_ratio" => "16:9",
+          "resolution" => "2K"
+      ],
+      "out_task_id" => "nb3_task_001"
+  ];
+
+  $ch = curl_init($url);
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+  curl_setopt($ch, CURLOPT_POST, true);
+  curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      "Authorization: Bearer <token>",
+      "Content-Type: application/json"
+  ]);
+
+  $response = curl_exec($ch);
+  curl_close($ch);
+
+  echo $response;
+  ?>
+  ```
+
+  ```ruby Ruby
+  require 'net/http'
+  require 'json'
+  require 'uri'
+
+  url = URI("https://aireiter.com/api/openapi/submit")
+
+  payload = {
+    model: "nano_banana_v3",
+    params: {
+      prompt: "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+      aspect_ratio: "16:9",
+      resolution: "2K"
+    },
+    out_task_id: "nb3_task_001"
+  }
+
+  http = Net::HTTP.new(url.host, url.port)
+  http.use_ssl = true
+
+  request = Net::HTTP::Post.new(url)
+  request["Authorization"] = "Bearer <token>"
+  request["Content-Type"] = "application/json"
+  request.body = payload.to_json
+
+  response = http.request(request)
+  puts response.body
+  ```
+
+  ```swift Swift
+  import Foundation
+
+  let url = URL(string: "https://aireiter.com/api/openapi/submit")!
+
+  let payload: [String: Any] = [
+      "model": "nano_banana_v3",
+      "params": [
+          "prompt": "ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+          "aspect_ratio": "16:9",
+          "resolution": "2K"
+      ],
+      "out_task_id": "nb3_task_001"
+  ]
+
+  var request = URLRequest(url: url)
+  request.httpMethod = "POST"
+  request.setValue("Bearer <token>", forHTTPHeaderField: "Authorization")
+  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+  request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+  let task = URLSession.shared.dataTask(with: request) { data, response, error in
+      if let error = error {
+          print("Error: \(error)")
+          return
+      }
+
+      if let data = data, let responseString = String(data: data, encoding: .utf8) {
+          print(responseString)
+      }
+  }
+
+  task.resume()
+  ```
+
+  ```csharp C#
+  using System;
+  using System.Net.Http;
+  using System.Text;
+  using System.Threading.Tasks;
+
+  class Program
+  {
+      static async Task Main(string[] args)
+      {
+          var url = "https://aireiter.com/api/openapi/submit";
+
+          var payload = @"{
+              ""model"": ""nano_banana_v3"",
+              ""params"": {
+                  ""prompt"": ""ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \""NB3\"" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \""FRESH DAILY\"""",
+                  ""aspect_ratio"": ""16:9"",
+                  ""resolution"": ""2K""
+              },
+              ""out_task_id"": ""nb3_task_001""
+          }";
+
+          using var client = new HttpClient();
+          client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");
+
+          var content = new StringContent(payload, Encoding.UTF8, "application/json");
+          var response = await client.PostAsync(url, content);
+          var result = await response.Content.ReadAsStringAsync();
+
+          Console.WriteLine(result);
+      }
+  }
+  ```
+
+  ```c C
+  #include <stdio.h>
+  #include <curl/curl.h>
+
+  int main(void) {
+      CURL *curl;
+      CURLcode res;
+
+      curl_global_init(CURL_GLOBAL_DEFAULT);
+      curl = curl_easy_init();
+
+      if(curl) {
+          const char *url = "https://aireiter.com/api/openapi/submit";
+          const char *payload = "{"
+              "\"model\":\"nano_banana_v3\","
+              "\"params\":{"
+                  "\"prompt\":\"ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \\\"NB3\\\" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \\\"FRESH DAILY\\\"\","
+                  "\"aspect_ratio\":\"16:9\","
+                  "\"resolution\":\"2K\""
+              "},"
+              "\"out_task_id\":\"nb3_task_001\""
+          "}";
+
+          struct curl_slist *headers = NULL;
+          headers = curl_slist_append(headers, "Authorization: Bearer <token>");
+          headers = curl_slist_append(headers, "Content-Type: application/json");
+
+          curl_easy_setopt(curl, CURLOPT_URL, url);
+          curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
+          curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+          res = curl_easy_perform(curl);
+
+          if(res != CURLE_OK) {
+              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+                      curl_easy_strerror(res));
+          }
+
+          curl_slist_free_all(headers);
+          curl_easy_cleanup(curl);
+      }
+
+      curl_global_cleanup();
+      return 0;
+  }
+  ```
+
+  ```objectivec Objective-C
+  #import <Foundation/Foundation.h>
+
+  int main(int argc, const char * argv[]) {
+      @autoreleasepool {
+          NSURL *url = [NSURL URLWithString:@"https://aireiter.com/api/openapi/submit"];
+
+          NSDictionary *payload = @{
+              @"model": @"nano_banana_v3",
+              @"params": @{
+                  @"prompt": @"ミニマルなコーヒーポスター：濃い青色の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 がプリントされ、水滴が鮮明、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+                  @"aspect_ratio": @"16:9",
+                  @"resolution": @"2K"
+              },
+              @"out_task_id": @"nb3_task_001"
+          };
+
+          NSError *error;
+          NSData *jsonData = [NSJSONSerialization dataWithJSONObject:payload
+                                                            options:0
+                                                              error:&error];
+
+          NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+          [request setHTTPMethod:@"POST"];
+          [request setValue:@"Bearer <token>" forHTTPHeaderField:@"Authorization"];
+          [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+          [request setHTTPBody:jsonData];
+
+          NSURLSessionDataTask *task = [[NSURLSession sharedSession]
+              dataTaskWithRequest:request
+              completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                  if (error) {
+                      NSLog(@"Error: %@", error);
+                      return;
+                  }
+                  NSString *result = [[NSString alloc] initWithData:data
+                                                          encoding:NSUTF8StringEncoding];
+                  NSLog(@"%@", result);
+              }];
+
+          [task resume];
+          [[NSRunLoop mainRunLoop] run];
+      }
+      return 0;
+  }
+  ```
+
+  ```ocaml OCaml
+  (* cohttpおよびyojsonライブラリが必要です *)
+  open Lwt
+  open Cohttp
+  open Cohttp_lwt_unix
+
+  let url = "https://aireiter.com/api/openapi/submit"
+
+  let payload = {|{
+    "model": "nano_banana_v3",
+    "params": {
+      "prompt": "ミニマルなコーヒーポスター：濃紺の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 が印刷され、くっきりとした水滴、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+      "aspect_ratio": "16:9",
+      "resolution": "2K"
+    },
+    "out_task_id": "nb3_task_001"
+  }|}
+
+  let () =
+    let headers = Header.init ()
+      |> fun h -> Header.add h "Authorization" "Bearer <token>"
+      |> fun h -> Header.add h "Content-Type" "application/json"
+    in
+    let body = Cohttp_lwt.Body.of_string payload in
+
+    let response = Client.post ~headers ~body (Uri.of_string url) >>= fun (resp, body) ->
+      body |> Cohttp_lwt.Body.to_string >|= fun body_str ->
+      print_endline body_str
+    in
+    Lwt_main.run response
+  ```
+
+  ```dart Dart
+  import 'dart:convert';
+  import 'package:http/http.dart' as http;
+
+  void main() async {
+    final url = Uri.parse('https://aireiter.com/api/openapi/submit');
+
+    final payload = {
+      'model': 'nano_banana_v3',
+      'params': {
+        'prompt': 'ミニマルなコーヒーポスター：濃紺の背景、中央にアイスアメリカーノ1杯、カップに "NB3" と 2026 が印刷され、くっきりとした水滴、柔らかなサイドライト、右上に小さな文字で "FRESH DAILY"',
+        'aspect_ratio': '16:9',
+        'resolution': '2K'
+      },
+      'out_task_id': 'nb3_task_001'
+    };
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json'
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(response.body);
+  }
+  ```
+
+  ```r R
+  library(httr)
+  library(jsonlite)
+
+  url <- "https://aireiter.com/api/openapi/submit"
+
+  payload <- list(
+    model = "nano_banana_v3",
+    params = list(
+      prompt = "ミニマルなコーヒーポスター：濃紺の背景、中央にアイスアメリカーノ1杯、カップに \"NB3\" と 2026 が印刷され、くっきりとした水滴、柔らかなサイドライト、右上に小さな文字で \"FRESH DAILY\"",
+      aspect_ratio = "16:9",
+      resolution = "2K"
+    ),
+    out_task_id = "nb3_task_001"
+  )
+
+  response <- POST(
+    url,
+    add_headers(
+      Authorization = "Bearer <token>",
+      `Content-Type` = "application/json"
+    ),
+    body = toJSON(payload, auto_unbox = TRUE),
+    encode = "raw"
+  )
+
+  cat(content(response, "text"))
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "message": "",
+    "data": {
+      "task_id": "",
+      "status": "pending",
+      "created_at": "2026-12-09T07:15:42.414Z",
+      "out_task_id": "nb3_task_001",
+      "estimated_credits": 3
+    },
+    "ok": true
+  }
+  ```
+
+  ```json 400
+  {
+    "statusCode": 400,
+    "message": "Too many items for image_url: max 14",
+    "ok": true
+  }
+  ```
+
+  ```json 401
+  {
+    "error": {
+      "code": 401,
+      "message": "認証に失敗しました。APIキーをご確認ください"
+    }
+  }
+  ```
+
+  ```json 433
+  {
+    "error": {
+      "code": 433,
+      "message": "アカウント残高が不足しています。チャージしてから再度お試しください"
+    }
+  }
+  ```
+
+  ```json 500
+  {
+    "error": {
+      "code": 500,
+      "message": "サーバー内部エラーが発生しました。しばらくしてから再度お試しください"
+    }
+  }
+  ```
+</ResponseExample>

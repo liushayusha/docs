@@ -52,6 +52,13 @@
                 ]
               },
               {
+                "group": "Nano Banana 3",
+                "icon": "image",
+                "pages": [
+                  "zh/api-reference/images/nano-banana-3/generation"
+                ]
+              },
+              {
                 "group": "GPT-4o-image",
                 "icon": "image",
                 "pages": [
@@ -548,6 +555,13 @@
                 ]
               },
               {
+                "group": "Nano Banana 3",
+                "icon": "image",
+                "pages": [
+                  "en/api-reference/images/nano-banana-3/generation"
+                ]
+              },
+              {
                 "group": "GPT-4o-image",
                 "icon": "image",
                 "pages": [
@@ -1038,6 +1052,13 @@
                 ]
               },
               {
+                "group": "Nano Banana 3",
+                "icon": "image",
+                "pages": [
+                  "ja/api-reference/images/nano-banana-3/generation"
+                ]
+              },
+              {
                 "group": "GPT-4o-image",
                 "icon": "image",
                 "pages": [
@@ -1525,6 +1546,13 @@
                 "icon": "image",
                 "pages": [
                   "ko/api-reference/images/nano-banana-2-1/generation"
+                ]
+              },
+              {
+                "group": "Nano Banana 3",
+                "icon": "image",
+                "pages": [
+                  "ko/api-reference/images/nano-banana-3/generation"
                 ]
               },
               {
