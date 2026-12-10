@@ -1,0 +1,42 @@
+[
+  {
+    "id": "__frontmatter__",
+    "hash": "a85c737f",
+    "index": 0
+  },
+  {
+    "id": "__prologue__",
+    "hash": "5c81c95e",
+    "index": 1
+  },
+  {
+    "id": "section-0-authorizations",
+    "hash": "83d46ba4",
+    "index": 2
+  },
+  {
+    "id": "section-1-body",
+    "hash": "f6152246",
+    "index": 3
+  },
+  {
+    "id": "section-2-response",
+    "hash": "e1d183d0",
+    "index": 4
+  },
+  {
+    "id": "section-3-计费说明",
+    "hash": "deef4ae1",
+    "index": 5
+  },
+  {
+    "id": "section-4-查询任务结果",
+    "hash": "c3d383f0",
+    "index": 6
+  },
+  {
+    "id": "section-5-参数校验",
+    "hash": "c5e964c6",
+    "index": 7
+  }
+]

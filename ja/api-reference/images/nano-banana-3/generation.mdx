@@ -8,7 +8,7 @@ api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 import { apiKeyUrl } from '/snippets/_variables.mdx';
 
-Nano Banana 3 は Google により 2026-12-08 にリリースされました。Nano Banana 2.1 と比較して、参照画像の上限が10枚から14枚に引き上げられ、8K解像度、`4:1` / `1:4` / `8:1` / `1:8` のアスペクト比、および `transparent` 透過背景が新たに追加されました。1回のリクエストにつき生成される画像は1枚のみで、`output_n` / `n` パラメータはありません。レイヤー分割、SVG出力、マスクには対応していません。
+Nano Banana 3 は Google より 2026-12-08 にリリースされました。Nano Banana 2.1 と比較して、参照画像の上限が10枚から14枚に引き上げられ、8K 解像度、`4:1` / `1:4` / `8:1` / `1:8` のアスペクト比、および `transparent`（透過背景）が新たに追加されました。1回のリクエストで生成される画像は1枚のみで、`output_n` / `n` パラメータはありません。また、SVG 出力およびマスクには対応していません。レイヤー分割には `nano_banana_v3_layerize` をご使用ください。詳細は [Nano Banana 3 レイヤー分割](/ja/api-reference/images/nano-banana-3/layerize) をご覧ください。
 
 ## Authorizations
 

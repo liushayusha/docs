@@ -8,7 +8,7 @@ api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 import { apiKeyUrl } from '/snippets/_variables.mdx';
 
-Nano Banana 3 was released by Google on 2026-12-08. Compared to Nano Banana 2.1, the reference image limit is increased from 10 to 14, adding 8K resolution, `4:1` / `1:4` / `8:1` / `1:8` aspect ratios, and `transparent` backgrounds. Each request generates only 1 image, with no `output_n` / `n` parameter; layer separation, SVG output, and masks are not supported.
+Nano Banana 3 was released by Google on 2026-12-08. Compared to Nano Banana 2.1, the reference image limit has been increased from 10 to 14, adding 8K resolution, `4:1` / `1:4` / `8:1` / `1:8` aspect ratios, and a `transparent` background. Each request generates only 1 image, with no `output_n` / `n` parameters; SVG output and masks are not supported. For layer splitting, please use `nano_banana_v3_layerize`; see [Nano Banana 3 Layer Splitting](/en/api-reference/images/nano-banana-3/layerize) for details.
 
 ## Authorizations
 

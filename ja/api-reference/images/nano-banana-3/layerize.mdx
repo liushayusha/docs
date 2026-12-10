@@ -1,0 +1,664 @@
+---
+title: 'Nano Banana 3 レイヤー分割'
+description: |
+    - 非同期処理モードで、後続のクエリ用にタスクIDを返します
+    - 1枚の画像を補完された完全な背景と複数の透過PNGレイヤーに分割します。通常合計3–6枚です
+    - 各レイヤーは元画像と同じキャンバスサイズで、z_index の小さい順に重ねることで元画像を復元できます
+    - prompt で分割する要素を指定でき、指定しない場合は自動認識されます
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+`nano_banana_v3_layerize` は `nano_banana_v3` と同じく Nano Banana 3（Google より 2026-12-08 リリース）に属し、1枚の画像を「補完された完全な背景」および各被写体・オブジェクト・テキストごとの透過 PNG レイヤーに分解するために使用します。通常は合計3–6枚（背景を含む）となり、枚数は画像の内容によって決まり、指定することはできません。
+
+すべてのレイヤーは元画像と同じ比率・同じキャンバスサイズで、要素は元の位置を保持しており、`z_index` の小さい順に重ねることで元画像を復元できます。`params` には `image_url`、`prompt`、`resolution` の3つのフィールドのみがあり、`max_images`、`text_recognition`、`output_format`、`aspect_ratio`、`background` はありません。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  すべてのインターフェースでBearer Tokenによる認証が必要です
+
+  API Key の取得：
+
+  <a href={apiKeyUrl} target="_blank">API Key 管理ページ</a> にアクセスして、API Key を取得してください
+
+  使用時はリクエストヘッダーに以下を追加してください：
+
+  ```
+  Authorization: Bearer YOUR_API_KEY
+  ```
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  モデル名
+
+  固定値：`"nano_banana_v3_layerize"`
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  モデルパラメータオブジェクト
+
+  <Expandable title="params オブジェクトのプロパティ">
+    <ParamField body="image_url" type="string" required>
+      分割対象の元画像
+
+      * 必須。**1枚**の画像のみ指定可能です
+      * 対応画像形式：jpeg、png、webp
+      * 1枚あたり10MB以下、短辺300px以上
+      * 以下の2つの形式に対応しています：
+        1. 公開アクセス可能なURL
+        2. Base64エンコード形式
+           * 完全なData URI形式を使用する必要があります：`data:image/{格式};base64,{base64数据}`
+           * 例：`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABg...`
+           * ⚠️ 注意：`data:image/jpeg;base64,` プレフィックス部分を含める必要があります。base64画像サイズは10MB以下にしてください
+    </ParamField>
+
+    <ParamField body="prompt" type="string">
+      テキストプロンプト（任意）
+
+      独立したレイヤーに分割したい要素を指定します（例：`把招牌文字和自行车拆成单独的图层`）。指定しない場合、画面内の要素を自動認識します。
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="1K">
+      出力解像度レベル
+
+      * `1K` - 1K解像度（デフォルト）
+      * `2K` - 2K解像度
+      * `4K` - 4K解像度
+
+      8Kには対応していません。すべてのレイヤー（背景を含む）は元画像と同じアスペクト比・キャンバスサイズとなり、比率は元画像に従うため指定できません。
+
+      実測出力ピクセル数（元画像16:9、各レイヤー共通）：
+
+      | resolution | 各レイヤーのピクセル数 |
+      | --- | --- |
+      | `1K` | 1360×765 |
+      | `2K` | 2720×1530 |
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  タスク完了後のコールバックURL
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  カスタムメタデータ（そのまま返却されます）
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  リクエスト元のタスクID
+
+  ユーザー定義のタスク識別子（必須）。英字、数字、`_`、`-` のみ使用可能で、長さは1〜64文字です
+</ParamField>
+
+## Response
+
+<ResponseField name="out_task_id" type="string">
+  発行元のタスクID。結果の照会に使用できます
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  初期ステータス。`"pending"` で固定
+</ResponseField>
+
+<ResponseField name="estimated_credits" type="number">
+  推定消費クレジット。最大6枚として算出された上限値です。送信時は残高の検証のみを行い、課金はされません
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  作成日時（ISO形式）
+</ResponseField>
+
+## 计费说明
+
+* 実際に返却された枚数で精算され、補完後の背景も1枚としてカウントされます
+* 送信レスポンス内の `estimated_credits` は最大6枚で見積もった上限であり、送信時は残高の確認のみで課金されません
+* タスク完了後の `credits_used` が実際の消費クレジットとなります。タスクが失敗した場合は課金されません
+
+<RequestExample>
+  ```bash cURL
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3_layerize",
+      "params": {
+        "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+        "resolution": "2K",
+        "prompt": "看板の文字と自転車を別々のレイヤーに分割する"
+      },
+      "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```python Python
+  import requests
+
+  url = "https://aireiter.com/api/openapi/submit"
+
+  payload = {
+      "model": "nano_banana_v3_layerize",
+      "params": {
+          "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution": "2K",
+          "prompt": "看板の文字と自転車を別々のレイヤーに分割する"
+      },
+      "out_task_id": "my_task_123456"
+  }
+
+  headers = {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(url, json=payload, headers=headers)
+
+  print(response.json())
+  ```
+
+  ```javascript JavaScript
+  const url = "https://aireiter.com/api/openapi/submit";
+
+  const payload = {
+    model: "nano_banana_v3_layerize",
+    params: {
+      image_url: "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution: "2K",
+      prompt: "看板の文字と自転車を別々のレイヤーに分割する"
+    },
+    out_task_id: "my_task_123456"
+  };
+
+  const headers = {
+    "Authorization": "Bearer <token>",
+    "Content-Type": "application/json"
+  };
+
+  fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(payload)
+  })
+    .then(response => response.json())
+    .then(data => console.log(data))
+    .catch(error => console.error('Error:', error));
+  ```
+
+  ```go Go
+  package main
+
+  import (
+      "bytes"
+      "encoding/json"
+      "fmt"
+      "io/ioutil"
+      "net/http"
+  )
+
+  func main() {
+      url := "https://aireiter.com/api/openapi/submit"
+
+      payload := map[string]interface{}{
+          "model": "nano_banana_v3_layerize",
+          "params": map[string]interface{}{
+              "image_url":  "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+              "resolution": "2K",
+              "prompt":     "看板の文字と自転車を別々のレイヤーに分割する",
+          },
+          "out_task_id": "my_task_123456",
+      }
+
+      jsonData, _ := json.Marshal(payload)
+
+      req, _ := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+      req.Header.Set("Authorization", "Bearer <token>")
+      req.Header.Set("Content-Type", "application/json")
+
+      client := &http.Client{}
+      resp, err := client.Do(req)
+      if err != nil {
+          panic(err)
+      }
+      defer resp.Body.Close()
+
+      body, _ := ioutil.ReadAll(resp.Body)
+      fmt.Println(string(body))
+  }
+  ```
+
+  ```java Java
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.net.URI;
+
+  public class Main {
+      public static void main(String[] args) throws Exception {
+          String url = "https://aireiter.com/api/openapi/submit";
+
+          String payload = """
+          {
+            "model": "nano_banana_v3_layerize",
+            "params": {
+              "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+              "resolution": "2K",
+              "prompt": "看板の文字と自転車を別々のレイヤーに分割する"
+            },
+            "out_task_id": "my_task_123456"
+          }
+          """;
+
+          HttpClient client = HttpClient.newHttpClient();
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create(url))
+              .header("Authorization", "Bearer <token>")
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+
+          HttpResponse<String> response = client.send(request,
+              HttpResponse.BodyHandlers.ofString());
+
+          System.out.println(response.body());
+      }
+  }
+  ```
+
+  ```php PHP
+  <?php
+
+  $url = "https://aireiter.com/api/openapi/submit";
+
+  $payload = [
+      "model" => "nano_banana_v3_layerize",
+      "params" => [
+          "image_url" => "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution" => "2K",
+          "prompt" => "看板の文字と自転車を別々のレイヤーに分割する"
+      ],
+      "out_task_id" => "my_task_123456"
+  ];
+
+  $ch = curl_init($url);
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+  curl_setopt($ch, CURLOPT_POST, true);
+  curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      "Authorization: Bearer <token>",
+      "Content-Type: application/json"
+  ]);
+
+  $response = curl_exec($ch);
+  curl_close($ch);
+
+  echo $response;
+  ?>
+  ```
+
+  ```ruby Ruby
+  require 'net/http'
+  require 'json'
+  require 'uri'
+
+  url = URI("https://aireiter.com/api/openapi/submit")
+
+  payload = {
+    model: "nano_banana_v3_layerize",
+    params: {
+      image_url: "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution: "2K",
+      prompt: "看板の文字と自転車を別々のレイヤーに分割する"
+    },
+    out_task_id: "my_task_123456"
+  }
+
+  http = Net::HTTP.new(url.host, url.port)
+
+  request = Net::HTTP::Post.new(url)
+  request["Authorization"] = "Bearer <token>"
+  request["Content-Type"] = "application/json"
+  request.body = payload.to_json
+
+  response = http.request(request)
+  puts response.body
+  ```
+
+  ```swift Swift
+  import Foundation
+
+  let url = URL(string: "https://aireiter.com/api/openapi/submit")!
+
+  let payload: [String: Any] = [
+      "model": "nano_banana_v3_layerize",
+      "params": [
+          "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution": "2K",
+          "prompt": "看板の文字と自転車を別々のレイヤーに分割する"
+      ] as [String: Any],
+      "out_task_id": "my_task_123456"
+  ]
+
+  var request = URLRequest(url: url)
+  request.httpMethod = "POST"
+  request.setValue("Bearer <token>", forHTTPHeaderField: "Authorization")
+  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+  request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+  let task = URLSession.shared.dataTask(with: request) { data, response, error in
+      if let error = error {
+          print("Error: \(error)")
+          return
+      }
+
+      if let data = data, let responseString = String(data: data, encoding: .utf8) {
+          print(responseString)
+      }
+  }
+
+  task.resume()
+  ```
+
+  ```csharp C#
+  using System;
+  using System.Net.Http;
+  using System.Text;
+  using System.Threading.Tasks;
+
+  class Program
+  {
+      static async Task Main(string[] args)
+      {
+          var url = "https://aireiter.com/api/openapi/submit";
+
+          var payload = @"{
+              ""model"": ""nano_banana_v3_layerize"",
+              ""params"": {
+                  ""image_url"": ""https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png"",
+                  ""resolution"": ""2K"",
+                  ""prompt"": ""看板の文字と自転車を別々のレイヤーに分割する""
+              },
+              ""out_task_id"": ""my_task_123456""
+          }";
+
+          using var client = new HttpClient();
+          client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");
+
+          var content = new StringContent(payload, Encoding.UTF8, "application/json");
+          var response = await client.PostAsync(url, content);
+          var result = await response.Content.ReadAsStringAsync();
+
+          Console.WriteLine(result);
+      }
+  }
+  ```
+
+  ```c C
+  #include <stdio.h>
+  #include <curl/curl.h>
+
+  int main(void) {
+      CURL *curl;
+      CURLcode res;
+
+      curl_global_init(CURL_GLOBAL_DEFAULT);
+      curl = curl_easy_init();
+
+      if(curl) {
+          const char *url = "https://aireiter.com/api/openapi/submit";
+          const char *payload = "{"
+              "\"model\":\"nano_banana_v3_layerize\","
+              "\"params\":{"
+                  "\"image_url\":\"https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png\","
+                  "\"resolution\":\"2K\","
+                  "\"prompt\":\"看板の文字と自転車を別々のレイヤーに分割する\""
+              "},"
+              "\"out_task_id\":\"my_task_123456\""
+          "}";
+
+          struct curl_slist *headers = NULL;
+          headers = curl_slist_append(headers, "Authorization: Bearer <token>");
+          headers = curl_slist_append(headers, "Content-Type: application/json");
+
+          curl_easy_setopt(curl, CURLOPT_URL, url);
+          curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
+          curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+          res = curl_easy_perform(curl);
+
+          if(res != CURLE_OK) {
+              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+                      curl_easy_strerror(res));
+          }
+
+          curl_slist_free_all(headers);
+          curl_easy_cleanup(curl);
+      }
+
+      curl_global_cleanup();
+      return 0;
+  }
+  ```
+
+  ```dart Dart
+  import 'dart:convert';
+  import 'package:http/http.dart' as http;
+
+  void main() async {
+    final url = Uri.parse('https://aireiter.com/api/openapi/submit');
+
+    final payload = {
+      'model': 'nano_banana_v3_layerize',
+      'params': {
+        'image_url': 'https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png',
+        'resolution': '2K',
+        'prompt': '看板の文字と自転車を別々のレイヤーに分割する'
+      },
+      'out_task_id': 'my_task_123456'
+    };
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(response.body);
+  }
+  ```
+
+  ```r R
+  library(httr)
+  library(jsonlite)
+
+  url <- "https://aireiter.com/api/openapi/submit"
+
+  payload <- list(
+    model = "nano_banana_v3_layerize",
+    params = list(
+      image_url = "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution = "2K",
+      prompt = "看板の文字と自転車を別々のレイヤーに分割する"
+    ),
+    out_task_id = "my_task_123456"
+  )
+
+  response <- POST(
+    url,
+    add_headers(
+      Authorization = "Bearer <token>",
+      `Content-Type` = "application/json"
+    ),
+    body = toJSON(payload, auto_unbox = TRUE),
+    encode = "raw"
+  )
+
+  cat(content(response, "text"))
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json 200
+{
+    "statusCode": 200,
+    "message": "",
+    "data": {
+        "out_task_id": "my_task_123456",
+        "status": "pending",
+        "created_at": "2026-12-10T08:20:00.000Z"
+    }
+}
+  ```
+
+  ```json 400
+    {
+        "statusCode": 400,
+        "message": "リクエストパラメータが無効です",
+        "ok": false
+    }
+  ```
+  ```json 401
+  {
+    "error": {
+      "code": 401,
+      "message": "認証に失敗しました。APIキーを確認してください"
+    }
+  }
+  ```
+```json 433
+  {
+    "error": {
+      "code": 433,
+      "message": "アカウント残高が不足しています。チャージしてから再試行してください"
+    }
+  }
+  ```
+
+  ```json 500
+  {
+    "error": {
+      "code": 500,
+      "message": "サーバー内部エラーが発生しました。しばらくしてから再試行してください"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务结果
+
+タスクの送信後、`POST /api/openapi/query` エンドポイントを使用してタスクのステータスをポーリングします。レイヤー分割には通常 1–4 分かかります。5–10 秒ごとにクエリを実行することをお勧めします。`out_task_id` を保存し、終了状態になるまで継続的にクエリしてください。重複送信しないでください。タスクが完了すると、`output` フィールドに背景とレイヤーのリストが返されます。
+
+<RequestExample>
+  ```bash cURL
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/query \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "out_task_id": "my_task_123456"
+    }'
+  ```
+</RequestExample>
+
+### クエリレスポンス - レイヤー出力構造
+
+タスク完了後、`output` は画像オブジェクトの配列であり、**順序がそのままレイヤー階層**になります。0 番目は補完後の完全な背景で、残りは下から上の順に並びます。各項目には `url` と `metadata` のみが含まれます：
+
+<ResponseField name="output" type="array">
+  背景とレイヤーのリスト
+
+  <Expandable title="画像オブジェクトのプロパティ">
+    <ResponseField name="url" type="string">
+      画像 URL（`z_index = 0` は不透明な背景、その他は透明 PNG レイヤー）
+    </ResponseField>
+
+    <ResponseField name="metadata" type="object">
+      レイヤーのメタデータ
+
+      <Expandable title="metadata プロパティ">
+        <ResponseField name="kind" type="string">
+          固定値 `"layer"`、これがレイヤー出力であることを示します
+        </ResponseField>
+
+        <ResponseField name="z_index" type="number">
+          レイヤー階層
+
+          * `0`：補完後の完全な背景、不透明 PNG
+          * `≥ 1`：透明 PNG レイヤー、数値が大きいほど前面に配置されます
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="credits_used" type="number">
+  実際に消費されたクレジット。実際に返された枚数に応じて精算され、失敗時は課金されません
+</ResponseField>
+
+`bounding_box`、`name`、`description`、`background`、`size` フィールドはありません。各レイヤーはキャンバス全体のサイズで、要素は元の位置を保持しているため、`z_index` の小さい順にそのまま重ね合わせるだけで元の画像を復元でき、座標指定は不要です。
+
+### クエリレスポンス例
+
+<ResponseExample>
+  ```json 200
+{
+    "statusCode": 200,
+    "message": "",
+    "data": {
+        "task_id": "order_e9bBkU5kBZKI9QKaot1-d",
+        "out_task_id": "my_task_123456",
+        "status": "completed",
+        "created_at": "2026-12-10T08:20:00.000Z",
+        "completed_at": "2026-12-10T08:21:16.000Z",
+        "credits_used": 8,
+        "output": [
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-0.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 0
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-1.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 1
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-2.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 2
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-3.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 3
+                }
+            }
+        ]
+    }
+}
+  ```
+
+  > 上記の例では 4 枚の画像のみを示していますが、実際に返される枚数は画面の内容によって決まり、通常は背景を含めて合計 3–6 枚です。`z_index = 0` が補完後の背景で、残りのレイヤーを `z_index` の小さい順に重ね合わせることで元の画像を復元できます。
+</ResponseExample>
+
+## 参数校验
+
+パラメータ検証は送信時に直接返却され、レスポンスの `statusCode` は `400` となり、課金されません。`message` は元のエラーメッセージで、一般的な値は以下の通りです：
+
+| シナリオ | message 原文 |
+| --- | --- |
+| `resolution` が無効（8Kを含む） | `Invalid resolution: "8K". Allowed: [1K, 2K, 4K]` |
+| `image_url` が1枚を超過 | `Too many items for image_url: max 1` |

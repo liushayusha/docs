@@ -1,0 +1,664 @@
+---
+title: 'Nano Banana 3 Layer Splitting'
+description: |
+    - Asynchronous processing mode, returning a task ID for subsequent queries
+    - Splits an image into a completed full background and multiple transparent PNG layers, typically 3–6 in total
+    - Each layer has the same canvas dimensions as the original image; stack them in ascending order of z_index to reconstruct the original image
+    - You can specify elements to split via prompt; if omitted, they are automatically detected
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+`nano_banana_v3_layerize` belongs to the same Nano Banana 3 family as `nano_banana_v3` (released by Google on 2026-12-08). It splits 1 image into a "complete inpainted background" and separate transparent PNG layers for each subject, object, and text element, typically totaling 3–6 images (including the background); the exact count is determined by the image content and cannot be specified.
+
+All layers share the same aspect ratio and canvas dimensions as the original image, with elements remaining in their original positions; stacking them in ascending order of `z_index` restores the original image. `params` only contains three fields: `image_url`, `prompt`, and `resolution`, and does not include `max_images`, `text_recognition`, `output_format`, `aspect_ratio`, or `background`.
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  All endpoints require authentication using a Bearer Token
+
+  Get the API Key:
+
+  Visit the <a href={apiKeyUrl} target="_blank">API Key Management Page</a> to get your API Key
+
+  Add to the request header when using:
+
+  ```
+  Authorization: Bearer YOUR_API_KEY
+  ```
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  Model name
+
+  Fixed value: `"nano_banana_v3_layerize"`
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  Model parameters object
+
+  <Expandable title="params Object Properties">
+    <ParamField body="image_url" type="string" required>
+      Original image to be split into layers
+
+      * Required, and only **1** image can be passed
+      * Supported image formats: jpeg, png, webp
+      * Single image must not exceed 10MB, and the shortest side must be at least 300px
+      * Supports the following two formats:
+        1. Publicly accessible URL
+        2. Base64 encoded format
+           * Must use the complete Data URI format: `data:image/{格式};base64,{base64数据}`
+           * Example: `data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABg...`
+           * ⚠️ Note: Must include the `data:image/jpeg;base64,` prefix, and the base64 image size must not exceed 10MB
+    </ParamField>
+
+    <ParamField body="prompt" type="string">
+      Text prompt (optional)
+
+      Specify the elements to be split into separate layers, such as `把招牌文字和自行车拆成单独的图层`. If omitted, elements in the image are automatically detected.
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="1K">
+      Output resolution tier
+
+      * `1K` - 1K resolution (default)
+      * `2K` - 2K resolution
+      * `4K` - 4K resolution
+
+      8K is not supported. All layers (including the background) have the same aspect ratio and canvas dimensions as the original image; the aspect ratio follows the original image and cannot be specified.
+
+      Measured output pixels (16:9 original image, identical for each layer):
+
+      | resolution | Pixels per Layer |
+      | --- | --- |
+      | `1K` | 1360×765 |
+      | `2K` | 2720×1530 |
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="callback_url" type="string">
+  Callback URL after task completion
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Custom metadata, returned as-is
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  Initiator task ID
+
+  User-defined task identifier, required. Only supports letters, numbers, `_`, and `-`, with a length of 1-64
+</ParamField>
+
+## Response
+
+<ResponseField name="out_task_id" type="string">
+  Initiator task ID, which can be used to query results
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial status, fixed as `"pending"`
+</ResponseField>
+
+<ResponseField name="estimated_credits" type="number">
+  Estimated credits consumed, capped at an estimate for up to 6 images; only the balance is verified upon submission without deduction
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Creation time (ISO format)
+</ResponseField>
+
+## 计费说明
+
+* Billed based on the actual number of images returned; the completed background also counts as one image
+* The `estimated_credits` in the submission response is an upper-bound estimate based on up to 6 images; only the balance is verified upon submission, and no credits are deducted
+* Once the task is completed, `credits_used` reflects the actual credits deducted; no credits are deducted if the task fails
+
+<RequestExample>
+  ```bash cURL
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "nano_banana_v3_layerize",
+      "params": {
+        "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+        "resolution": "2K",
+        "prompt": "Split the sign text and the bicycle into separate layers"
+      },
+      "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```python Python
+  import requests
+
+  url = "https://aireiter.com/api/openapi/submit"
+
+  payload = {
+      "model": "nano_banana_v3_layerize",
+      "params": {
+          "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution": "2K",
+          "prompt": "Split the sign text and the bicycle into separate layers"
+      },
+      "out_task_id": "my_task_123456"
+  }
+
+  headers = {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+  }
+
+  response = requests.post(url, json=payload, headers=headers)
+
+  print(response.json())
+  ```
+
+  ```javascript JavaScript
+  const url = "https://aireiter.com/api/openapi/submit";
+
+  const payload = {
+    model: "nano_banana_v3_layerize",
+    params: {
+      image_url: "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution: "2K",
+      prompt: "Split the sign text and the bicycle into separate layers"
+    },
+    out_task_id: "my_task_123456"
+  };
+
+  const headers = {
+    "Authorization": "Bearer <token>",
+    "Content-Type": "application/json"
+  };
+
+  fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(payload)
+  })
+    .then(response => response.json())
+    .then(data => console.log(data))
+    .catch(error => console.error('Error:', error));
+  ```
+
+  ```go Go
+  package main
+
+  import (
+      "bytes"
+      "encoding/json"
+      "fmt"
+      "io/ioutil"
+      "net/http"
+  )
+
+  func main() {
+      url := "https://aireiter.com/api/openapi/submit"
+
+      payload := map[string]interface{}{
+          "model": "nano_banana_v3_layerize",
+          "params": map[string]interface{}{
+              "image_url":  "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+              "resolution": "2K",
+              "prompt":     "Split the sign text and the bicycle into separate layers",
+          },
+          "out_task_id": "my_task_123456",
+      }
+
+      jsonData, _ := json.Marshal(payload)
+
+      req, _ := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+      req.Header.Set("Authorization", "Bearer <token>")
+      req.Header.Set("Content-Type", "application/json")
+
+      client := &http.Client{}
+      resp, err := client.Do(req)
+      if err != nil {
+          panic(err)
+      }
+      defer resp.Body.Close()
+
+      body, _ := ioutil.ReadAll(resp.Body)
+      fmt.Println(string(body))
+  }
+  ```
+
+  ```java Java
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.net.URI;
+
+  public class Main {
+      public static void main(String[] args) throws Exception {
+          String url = "https://aireiter.com/api/openapi/submit";
+
+          String payload = """
+          {
+            "model": "nano_banana_v3_layerize",
+            "params": {
+              "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+              "resolution": "2K",
+              "prompt": "Split the sign text and the bicycle into separate layers"
+            },
+            "out_task_id": "my_task_123456"
+          }
+          """;
+
+          HttpClient client = HttpClient.newHttpClient();
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create(url))
+              .header("Authorization", "Bearer <token>")
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(payload))
+              .build();
+
+          HttpResponse<String> response = client.send(request,
+              HttpResponse.BodyHandlers.ofString());
+
+          System.out.println(response.body());
+      }
+  }
+  ```
+
+  ```php PHP
+  <?php
+
+  $url = "https://aireiter.com/api/openapi/submit";
+
+  $payload = [
+      "model" => "nano_banana_v3_layerize",
+      "params" => [
+          "image_url" => "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution" => "2K",
+          "prompt" => "Split the sign text and the bicycle into separate layers"
+      ],
+      "out_task_id" => "my_task_123456"
+  ];
+
+  $ch = curl_init($url);
+  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+  curl_setopt($ch, CURLOPT_POST, true);
+  curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      "Authorization: Bearer <token>",
+      "Content-Type: application/json"
+  ]);
+
+  $response = curl_exec($ch);
+  curl_close($ch);
+
+  echo $response;
+  ?>
+  ```
+
+  ```ruby Ruby
+  require 'net/http'
+  require 'json'
+  require 'uri'
+
+  url = URI("https://aireiter.com/api/openapi/submit")
+
+  payload = {
+    model: "nano_banana_v3_layerize",
+    params: {
+      image_url: "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution: "2K",
+      prompt: "Split the sign text and the bicycle into separate layers"
+    },
+    out_task_id: "my_task_123456"
+  }
+
+  http = Net::HTTP.new(url.host, url.port)
+
+  request = Net::HTTP::Post.new(url)
+  request["Authorization"] = "Bearer <token>"
+  request["Content-Type"] = "application/json"
+  request.body = payload.to_json
+
+  response = http.request(request)
+  puts response.body
+  ```
+
+  ```swift Swift
+  import Foundation
+
+  let url = URL(string: "https://aireiter.com/api/openapi/submit")!
+
+  let payload: [String: Any] = [
+      "model": "nano_banana_v3_layerize",
+      "params": [
+          "image_url": "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+          "resolution": "2K",
+          "prompt": "Split the sign text and bicycle into separate layers"
+      ] as [String: Any],
+      "out_task_id": "my_task_123456"
+  ]
+
+  var request = URLRequest(url: url)
+  request.httpMethod = "POST"
+  request.setValue("Bearer <token>", forHTTPHeaderField: "Authorization")
+  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+  request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+
+  let task = URLSession.shared.dataTask(with: request) { data, response, error in
+      if let error = error {
+          print("Error: \(error)")
+          return
+      }
+
+      if let data = data, let responseString = String(data: data, encoding: .utf8) {
+          print(responseString)
+      }
+  }
+
+  task.resume()
+  ```
+
+  ```csharp C#
+  using System;
+  using System.Net.Http;
+  using System.Text;
+  using System.Threading.Tasks;
+
+  class Program
+  {
+      static async Task Main(string[] args)
+      {
+          var url = "https://aireiter.com/api/openapi/submit";
+
+          var payload = @"{
+              ""model"": ""nano_banana_v3_layerize"",
+              ""params"": {
+                  ""image_url"": ""https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png"",
+                  ""resolution"": ""2K"",
+                  ""prompt"": ""Split the sign text and bicycle into separate layers""
+              },
+              ""out_task_id"": ""my_task_123456""
+          }";
+
+          using var client = new HttpClient();
+          client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");
+
+          var content = new StringContent(payload, Encoding.UTF8, "application/json");
+          var response = await client.PostAsync(url, content);
+          var result = await response.Content.ReadAsStringAsync();
+
+          Console.WriteLine(result);
+      }
+  }
+  ```
+
+  ```c C
+  #include <stdio.h>
+  #include <curl/curl.h>
+
+  int main(void) {
+      CURL *curl;
+      CURLcode res;
+
+      curl_global_init(CURL_GLOBAL_DEFAULT);
+      curl = curl_easy_init();
+
+      if(curl) {
+          const char *url = "https://aireiter.com/api/openapi/submit";
+          const char *payload = "{"
+              "\"model\":\"nano_banana_v3_layerize\","
+              "\"params\":{"
+                  "\"image_url\":\"https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png\","
+                  "\"resolution\":\"2K\","
+                  "\"prompt\":\"Split the sign text and bicycle into separate layers\""
+              "},"
+              "\"out_task_id\":\"my_task_123456\""
+          "}";
+
+          struct curl_slist *headers = NULL;
+          headers = curl_slist_append(headers, "Authorization: Bearer <token>");
+          headers = curl_slist_append(headers, "Content-Type: application/json");
+
+          curl_easy_setopt(curl, CURLOPT_URL, url);
+          curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload);
+          curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+          res = curl_easy_perform(curl);
+
+          if(res != CURLE_OK) {
+              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+                      curl_easy_strerror(res));
+          }
+
+          curl_slist_free_all(headers);
+          curl_easy_cleanup(curl);
+      }
+
+      curl_global_cleanup();
+      return 0;
+  }
+  ```
+
+  ```dart Dart
+  import 'dart:convert';
+  import 'package:http/http.dart' as http;
+
+  void main() async {
+    final url = Uri.parse('https://aireiter.com/api/openapi/submit');
+
+    final payload = {
+      'model': 'nano_banana_v3_layerize',
+      'params': {
+        'image_url': 'https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png',
+        'resolution': '2K',
+        'prompt': 'Split the sign text and bicycle into separate layers'
+      },
+      'out_task_id': 'my_task_123456'
+    };
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(response.body);
+  }
+  ```
+
+  ```r R
+  library(httr)
+  library(jsonlite)
+
+  url <- "https://aireiter.com/api/openapi/submit"
+
+  payload <- list(
+    model = "nano_banana_v3_layerize",
+    params = list(
+      image_url = "https://static.aireiter.com/content/model-seo/nano-banana-3-layerize/source.png",
+      resolution = "2K",
+      prompt = "Split the sign text and bicycle into separate layers"
+    ),
+    out_task_id = "my_task_123456"
+  )
+
+  response <- POST(
+    url,
+    add_headers(
+      Authorization = "Bearer <token>",
+      `Content-Type` = "application/json"
+    ),
+    body = toJSON(payload, auto_unbox = TRUE),
+    encode = "raw"
+  )
+
+  cat(content(response, "text"))
+  ```
+</RequestExample>
+
+<ResponseExample>
+  ```json 200
+{
+    "statusCode": 200,
+    "message": "",
+    "data": {
+        "out_task_id": "my_task_123456",
+        "status": "pending",
+        "created_at": "2026-12-10T08:20:00.000Z"
+    }
+}
+  ```
+
+  ```json 400
+    {
+        "statusCode": 400,
+        "message": "Invalid request parameters",
+        "ok": false
+    }
+  ```
+  ```json 401
+  {
+    "error": {
+      "code": 401,
+      "message": "Authentication failed, please check your API key"
+    }
+  }
+  ```
+```json 433
+  {
+    "error": {
+      "code": 433,
+      "message": "Insufficient account balance, please recharge and try again"
+    }
+  }
+  ```
+
+  ```json 500
+  {
+    "error": {
+      "code": 500,
+      "message": "Internal server error, please try again later"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务结果
+
+After submitting the task, use the `POST /api/openapi/query` endpoint to poll the task status. Layer decomposition typically takes 1–4 minutes. It is recommended to query every 5–10 seconds, save the `out_task_id`, and keep polling until a terminal state is reached without resubmitting. Once the task is completed, the `output` field returns the background and layer list.
+
+<RequestExample>
+  ```bash cURL
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/query \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "out_task_id": "my_task_123456"
+    }'
+  ```
+</RequestExample>
+
+### Query Response - Layer Output Structure
+
+Once the task is completed, `output` is an array of image objects where **order represents the layer hierarchy**: item 0 is the inpainted complete background, and the rest are ordered from bottom to top. Each item only contains `url` and `metadata`:
+
+<ResponseField name="output" type="array">
+  List of background and layers
+
+  <Expandable title="Image Object Properties">
+    <ResponseField name="url" type="string">
+      Image URL (`z_index = 0` is the opaque background; the rest are transparent PNG layers)
+    </ResponseField>
+
+    <ResponseField name="metadata" type="object">
+      Layer metadata
+
+      <Expandable title="metadata Properties">
+        <ResponseField name="kind" type="string">
+          Fixed value `"layer"`, indicating that this is a layer output
+        </ResponseField>
+
+        <ResponseField name="z_index" type="number">
+          Layer z-index
+
+          * `0`: Inpainted complete background, opaque PNG
+          * `≥ 1`: Transparent PNG layer; higher values are closer to the top
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="credits_used" type="number">
+  Actual credits consumed, billed based on the actual number of images returned; no charge on failure
+</ResponseField>
+
+There are no `bounding_box`, `name`, `description`, `background`, or `size` fields. Each layer is full-canvas size with elements in their original positions; simply stack the layers in ascending order of `z_index` to reconstruct the original image without coordinate positioning.
+
+### Query Response Example
+
+<ResponseExample>
+  ```json 200
+{
+    "statusCode": 200,
+    "message": "",
+    "data": {
+        "task_id": "order_e9bBkU5kBZKI9QKaot1-d",
+        "out_task_id": "my_task_123456",
+        "status": "completed",
+        "created_at": "2026-12-10T08:20:00.000Z",
+        "completed_at": "2026-12-10T08:21:16.000Z",
+        "credits_used": 8,
+        "output": [
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-0.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 0
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-1.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 1
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-2.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 2
+                }
+            },
+            {
+                "url": "https://static.aireiter.com/example/nano-banana-3-layerize/layer-3.png",
+                "metadata": {
+                    "kind": "layer",
+                    "z_index": 3
+                }
+            }
+        ]
+    }
+}
+  ```
+
+  > The example above only shows 4 images. The actual number of images returned depends on the scene content, typically 3–6 images in total including the background. `z_index = 0` is the inpainted background, and stacking the remaining layers in ascending order of `z_index` reconstructs the original image.
+</ResponseExample>
+
+## 参数校验
+
+Parameter validation returns immediately upon submission, with a response `statusCode` of `400` and no charge. `message` contains the raw error message; common values are as follows:
+
+| Scenario | Raw message |
+| --- | --- |
+| Invalid `resolution` (including 8K) | `Invalid resolution: "8K". Allowed: [1K, 2K, 4K]` |
+| `image_url` exceeds 1 image | `Too many items for image_url: max 1` |

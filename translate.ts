@@ -606,7 +606,7 @@ async function translateSingleChunk(sourceLang: string, targetLang: string, text
   for (let attempt = 1; attempt <= MAX_TRANSLATE_RETRIES; attempt++) {
     try {
       const response = await openai.chat.completions.create({
-        model: process.env.TRANSLATE_MODEL || "gemini-4-neon-medium",
+        model: process.env.TRANSLATE_MODEL || "gemini-4-neon-low",
         messages: [
           { role: "system", content: translateSystemPrompt },
           { role: "user", content: userPrompt },
