@@ -104,7 +104,8 @@ MiniMax H3 Turbo 在 AIReiter 中的模型名称为 `minimax_h3_turbo`。该模�
 
       * 支持 MP4、MOV
       * 单个视频最大 100MB
-      * 单个视频时长不超过 15 秒
+      * 所有参考视频总时长不超过 15 秒
+      * 每段只用到与 `video_length` 等长的部分；实际使用秒数取「总时长」和「段数 × `video_length`」中较小的值，不能超过 10 秒，否则请求会被拒绝（不扣费）
       * URL 必须可公开访问
     </ParamField>
 

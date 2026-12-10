@@ -103,7 +103,8 @@ The model name for MiniMax H3 Turbo in AIReiter is `minimax_h3_turbo`. This mode
 
       * Supports MP4, MOV
       * Maximum 100 MB per video
-      * Duration per video cannot exceed 15 seconds
+      * Total duration of all reference videos cannot exceed 15 seconds
+      * Each video is used only up to `video_length`; seconds used (the smaller of total duration and number of videos × `video_length`) cannot exceed 10 seconds, otherwise the request is rejected (not charged)
       * URL must be publicly accessible
     </ParamField>
 
