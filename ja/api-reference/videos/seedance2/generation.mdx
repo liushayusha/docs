@@ -52,8 +52,8 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="type" type="string" required>
       参照モード、画像／動画パラメータの使用方法を決定します
 
-      * `all_reference` — インテリジェント参照モード：`image_url` はキャラクター/スタイル参照画像（最大 9 枚）、`video_url` は参照動画（最大 3 つ）として使用
-      * `first_last_frame` — 最初と最後のフレームモード：`image_url` は最初のフレーム（1 枚のみ）、`end_image_url` が最後のフレーム、`video_url` はサポートしません
+      * `all_reference` — インテリジェント参照モード：`image_url` はキャラクター/スタイル参照画像（最大 9 枚）、`video_url` は参照動画（最大 3 つ）として使用、`audio_url` は参照音声（最大 3 つ）として使用
+      * `first_last_frame` — 最初と最後のフレームモード：`image_url` は最初のフレーム（1 枚のみ）、`end_image_url` が最後のフレーム、`video_url`、`audio_url` はサポートしません
 
       必須、選択可能な値：`all_reference`、`first_last_frame`
     </ParamField>
@@ -61,16 +61,24 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="image_url" type="string[]">
       参照画像の URL
 
-      * `all_reference` モード：最大 9 枚、1枚あたり最大 50MB、最小辺長 300px
+      * `all_reference` モード：最大 9 枚、1枚あたり最大 30MB、最小辺長 300px
       * `first_last_frame` モード：1 枚のみ（最初のフレーム）、最大 10MB、最小辺長 300px
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
       参照動画の URL
 
-      `all_reference` モードのみサポート。最大 3 つまで；対応フォーマットは `mp4`、`mov`；単一動画の長さは 2〜15 秒、すべての参照動画の合計長は 15 秒以内；単一動画サイズは 50MB 以下；フレームレート 24〜60 FPS；解像度は `480p`、`720p` をサポート；アスペクト比 0.4〜2.5；幅・高さの範囲は 300〜6000px；総ピクセル数は 409600〜927408 の範囲
+      `all_reference` モードのみサポート。最大 3 つまで；対応フォーマットは `mp4`、`mov`；単一動画の長さは 2〜15 秒、すべての参照動画の合計長は 15 秒以内；単一動画サイズは 200MB 以下；フレームレート 24〜60 FPS；解像度は `480p`、`720p`、`1080p`、`4K` をサポート；アスペクト比 0.4〜2.5；幅・高さの範囲は 300〜6000px；総ピクセル数は 407696〜8295044 の範囲
 
       <Warning>`all_reference` モードのみ有効、`type` が `first_last_frame` の場合はこのパラメータを送信しないでください</Warning>
+    </ParamField>
+
+    <ParamField body="audio_url" type="string[]">
+      参照音声の URL
+
+      `all_reference` モードのみサポート。最大 3 つまで；対応フォーマットは `WAV`、`MP3`；単一音声の長さは 2〜15 秒、すべての参照音声の合計長は 15 秒以内；単一音声サイズは 15MB 以下
+
+      <Warning>音声のみでの送信はできません。音声と同時に参照画像（`image_url`）1 枚以上、または参照動画（`video_url`）1 つ以上を指定してください。`type` が `first_last_frame` の場合はこのパラメータを送信しないでください</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
@@ -100,6 +108,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       * `480p`
       * `720p`（デフォルト）
       * `1080p`
+      * `4K`
     </ParamField>
 
     <ParamField body="video_length" type="string" default="5">
@@ -150,6 +159,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
         "type": "all_reference",
         "image_url": ["https://example.com/character.jpg"],
         "video_url": ["https://example.com/dance.mp4"],
+        "audio_url": ["https://example.com/music-reference.mp3"],
         "aspect_ratio": "16:9",
         "resolution": "720p",
         "video_length": "5",
@@ -190,6 +200,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "スタジオで一人の人物が踊っている",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -217,6 +228,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "スタジオで一人の人物が踊っている",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -260,6 +272,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               "prompt":         "スタジオで一人の人物が踊っている",
               "type":           "all_reference",
               "image_url":      []string{"https://example.com/character.jpg"},
+              "audio_url":      []string{"https://example.com/music-reference.mp3"},
               "aspect_ratio":   "16:9",
               "resolution":     "720p",
               "video_length":   "5",
@@ -303,7 +316,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               conn.setRequestProperty("Content-Type", "application/json");
               conn.setDoOutput(true);
 
-              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"スタジオで一人の人物が踊っている\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"スタジオで一人の人物が踊っている\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
               OutputStream os = conn.getOutputStream();
               os.write(jsonPayload.getBytes());
@@ -336,6 +349,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt" => "スタジオで一人の人物が踊っている",
           "type" => "all_reference",
           "image_url" => array("https://example.com/character.jpg"),
+          "audio_url" => array("https://example.com/music-reference.mp3"),
           "aspect_ratio" => "16:9",
           "resolution" => "720p",
           "video_length" => "5",
@@ -373,6 +387,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "スタジオで一人の人物が踊っている",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -407,6 +422,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "スタジオで一人の人物が踊っている",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -436,7 +452,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       static async Task Main(string[] args)
       {
           var url = "https://aireiter.com/api/openapi/submit";
-          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"スタジオで一人の人物が踊っている\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"スタジオで一人の人物が踊っている\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
           using (var client = new HttpClient())
           {

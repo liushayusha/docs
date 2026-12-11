@@ -53,8 +53,8 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="type" type="string" required>
       参考模式，决定图片/视频参数的使用方式
 
-      * `all_reference` — 智能参考模式：`image_url` 作为角色/风格参考图（最多 9 张），`video_url` 作为参考视频（最多 3 个）
-      * `first_last_frame` — 首尾帧模式：`image_url` 为首帧（仅 1 张），`end_image_url` 为末帧，不支持 `video_url`
+      * `all_reference` — 智能参考模式：`image_url` 作为角色/风格参考图（最多 9 张），`video_url` 作为参考视频（最多 3 个），`audio_url` 作为参考音频（最多 3 段）
+      * `first_last_frame` — 首尾帧模式：`image_url` 为首帧（仅 1 张），`end_image_url` 为末帧，不支持 `video_url`、`audio_url`
 
       必填，可选值：`all_reference`、`first_last_frame`
     </ParamField>
@@ -62,16 +62,24 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="image_url" type="string[]">
       参考图片 URL
 
-      * `all_reference` 模式：最多 9 张，每张最大 50MB，最小边长 300px
+      * `all_reference` 模式：最多 9 张，每张最大 30MB，最小边长 300px
       * `first_last_frame` 模式：仅 1 张（首帧），最大 10MB，最小边长 300px
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
       参考视频 URL
 
-      仅 `all_reference` 模式支持。最多 3 个；支持 `mp4`、`mov`；单个视频时长 2-15 秒，所有参考视频总时长不超过 15 秒；单个视频不超过 50MB；帧率 24-60 FPS；分辨率支持 `480p`、`720p`；宽高比 0.4-2.5；宽高范围 300-6000px；总像素数需在 409600-927408 之间
+      仅 `all_reference` 模式支持。最多 3 个；支持 `mp4`、`mov`；单个视频时长 2-15 秒，所有参考视频总时长不超过 15 秒；单个视频不超过 200MB；帧率 24-60 FPS；分辨率支持 `480p`、`720p`、`1080p`、`4K`；宽高比 0.4-2.5；宽高范围 300-6000px；总像素数需在 407696-8295044 之间
 
       <Warning>仅 `all_reference` 模式有效，`type` 为 `first_last_frame` 时请勿传此参数</Warning>
+    </ParamField>
+
+    <ParamField body="audio_url" type="string[]">
+      参考音频 URL
+
+      仅 `all_reference` 模式支持。最多 3 段；支持 `WAV`、`MP3`；单段音频时长 2-15 秒，所有参考音频总时长不超过 15 秒；单段音频不超过 15MB
+
+      <Warning>不能只传音频：至少需同时提供 1 张参考图（`image_url`）或 1 段参考视频（`video_url`）；`type` 为 `first_last_frame` 时请勿传此参数</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
@@ -101,6 +109,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       * `480p`
       * `720p`（默认）
       * `1080p`
+      * `4K`
     </ParamField>
 
     <ParamField body="video_length" type="string" default="5">
@@ -151,6 +160,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
         "type": "all_reference",
         "image_url": ["https://example.com/character.jpg"],
         "video_url": ["https://example.com/dance.mp4"],
+        "audio_url": ["https://example.com/music-reference.mp3"],
         "aspect_ratio": "16:9",
         "resolution": "720p",
         "video_length": "5",
@@ -191,6 +201,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "一个人在工作室里跳舞",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -218,6 +229,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "一个人在工作室里跳舞",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -261,6 +273,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               "prompt":         "一个人在工作室里跳舞",
               "type":           "all_reference",
               "image_url":      []string{"https://example.com/character.jpg"},
+              "audio_url":      []string{"https://example.com/music-reference.mp3"},
               "aspect_ratio":   "16:9",
               "resolution":     "720p",
               "video_length":   "5",
@@ -304,7 +317,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               conn.setRequestProperty("Content-Type", "application/json");
               conn.setDoOutput(true);
 
-              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"一个人在工作室里跳舞\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"一个人在工作室里跳舞\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
               OutputStream os = conn.getOutputStream();
               os.write(jsonPayload.getBytes());
@@ -337,6 +350,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt" => "一个人在工作室里跳舞",
           "type" => "all_reference",
           "image_url" => array("https://example.com/character.jpg"),
+          "audio_url" => array("https://example.com/music-reference.mp3"),
           "aspect_ratio" => "16:9",
           "resolution" => "720p",
           "video_length" => "5",
@@ -374,6 +388,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "一个人在工作室里跳舞",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -408,6 +423,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "一个人在工作室里跳舞",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -437,7 +453,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       static async Task Main(string[] args)
       {
           var url = "https://aireiter.com/api/openapi/submit";
-          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"一个人在工作室里跳舞\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"一个人在工作室里跳舞\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
           using (var client = new HttpClient())
           {

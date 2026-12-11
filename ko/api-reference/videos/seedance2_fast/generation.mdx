@@ -53,8 +53,8 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="type" type="string" required>
       참조 모드, 이미지/비디오 매개변수 사용 방식을 결정
 
-      * `all_reference` — 스마트 참조 모드: `image_url`은 캐릭터/스타일 참조 이미지(최대 9장), `video_url`은 참조 비디오(최대 3개)로 사용
-      * `first_last_frame` — 시작/끝 프레임 모드: `image_url`은 시작 프레임(단 1장), `end_image_url`은 끝 프레임, `video_url` 지원 안함
+      * `all_reference` — 스마트 참조 모드: `image_url`은 캐릭터/스타일 참조 이미지(최대 9장), `video_url`은 참조 비디오(최대 3개)로 사용, `audio_url`은 참조 오디오(최대 3개)로 사용
+      * `first_last_frame` — 시작/끝 프레임 모드: `image_url`은 시작 프레임(단 1장), `end_image_url`은 끝 프레임, `video_url`, `audio_url` 지원 안함
 
       필수, 선택 값: `all_reference`, `first_last_frame`
     </ParamField>
@@ -62,16 +62,24 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="image_url" type="string[]">
       참조 이미지 URL
 
-      * `all_reference` 모드: 최대 9장, 각 이미지 최대 50MB, 최소 가로세로 300px
+      * `all_reference` 모드: 최대 9장, 각 이미지 최대 30MB, 최소 가로세로 300px
       * `first_last_frame` 모드: 단 1장(시작 프레임), 최대 10MB, 최소 가로세로 300px
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
       참조 비디오 URL
 
-      `all_reference` 모드만 지원. 최대 3개; `mp4`, `mov` 지원; 개별 비디오 길이 2~15초, 참조 비디오 전체 길이 합은 15초 초과 불가; 단일 비디오 최대 50MB; 프레임률 24~60 FPS; 해상도 `480p`, `720p` 지원; 가로세로 비율 0.4~2.5; 가로세로 범위 300~6000px; 총 픽셀 수 409600~927408 사이여야 함
+      `all_reference` 모드만 지원. 최대 3개; `mp4`, `mov` 지원; 개별 비디오 길이 2~15초, 참조 비디오 전체 길이 합은 15초 초과 불가; 단일 비디오 최대 200MB; 프레임률 24~60 FPS; 해상도 `480p`, `720p` 지원; 가로세로 비율 0.4~2.5; 가로세로 범위 300~6000px; 총 픽셀 수 407696~8295044 사이여야 함
 
       <Warning>`all_reference` 모드에서만 유효, `type`이 `first_last_frame`일 경우 이 매개변수를 전달하지 마세요</Warning>
+    </ParamField>
+
+    <ParamField body="audio_url" type="string[]">
+      참고 오디오 URL
+
+      `all_reference` 모드만 지원. 최대 3개; `WAV`, `MP3` 지원; 개별 오디오 길이 2~15초, 참고 오디오 전체 길이 합은 15초 초과 불가; 단일 오디오 최대 15MB
+
+      <Warning>오디오만 전송할 수 없습니다. 오디오와 함께 참고 이미지(`image_url`) 1장 이상 또는 참고 비디오(`video_url`) 1개 이상을 반드시 제공해야 하며, `type`이 `first_last_frame`일 경우 이 파라미터를 전달하지 마세요</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
@@ -150,6 +158,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
         "type": "all_reference",
         "image_url": ["https://example.com/character.jpg"],
         "video_url": ["https://example.com/dance.mp4"],
+        "audio_url": ["https://example.com/music-reference.mp3"],
         "aspect_ratio": "16:9",
         "resolution": "720p",
         "video_length": "5",
@@ -190,6 +199,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "작업실에서 춤추는 사람",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -217,6 +227,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "작업실에서 춤추는 사람",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -260,6 +271,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               "prompt":         "작업실에서 춤추는 사람",
               "type":           "all_reference",
               "image_url":      []string{"https://example.com/character.jpg"},
+              "audio_url":      []string{"https://example.com/music-reference.mp3"},
               "aspect_ratio":   "16:9",
               "resolution":     "720p",
               "video_length":   "5",
@@ -303,7 +315,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               conn.setRequestProperty("Content-Type", "application/json");
               conn.setDoOutput(true);
 
-              String jsonPayload = "{\"model\":\"seedance2_fast\",\"params\":{\"prompt\":\"작업실에서 춤추는 사람\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+              String jsonPayload = "{\"model\":\"seedance2_fast\",\"params\":{\"prompt\":\"작업실에서 춤추는 사람\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
               OutputStream os = conn.getOutputStream();
               os.write(jsonPayload.getBytes());
@@ -336,6 +348,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt" => "작업실에서 춤추는 사람",
           "type" => "all_reference",
           "image_url" => array("https://example.com/character.jpg"),
+          "audio_url" => array("https://example.com/music-reference.mp3"),
           "aspect_ratio" => "16:9",
           "resolution" => "720p",
           "video_length" => "5",
@@ -373,6 +386,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       prompt: "작업실에서 춤추는 사람",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
+      audio_url: ["https://example.com/music-reference.mp3"],
       aspect_ratio: "16:9",
       resolution: "720p",
       video_length: "5",
@@ -407,6 +421,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
           "prompt": "작업실에서 춤추는 사람",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
+          "audio_url": ["https://example.com/music-reference.mp3"],
           "aspect_ratio": "16:9",
           "resolution": "720p",
           "video_length": "5",
@@ -436,7 +451,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       static async Task Main(string[] args)
       {
           var url = "https://aireiter.com/api/openapi/submit";
-          var payload = "{\"model\":\"seedance2_fast\",\"params\":{\"prompt\":\"작업실에서 춤추는 사람\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+          var payload = "{\"model\":\"seedance2_fast\",\"params\":{\"prompt\":\"작업실에서 춤추는 사람\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
           using (var client = new HttpClient())
           {
