@@ -1,11 +1,8 @@
 ---
 title: 'Seedance 2.5 Flash 视频生成'
 description: |
-  - Seedance 2.5 的快速版，生成速度更快，参考素材上限更少
-  - 支持全参考和首尾帧两种视频生成模式，两种模式互斥
-  - 全参考模式最多 10 张图、5 段视频、5 段音频
-  - 支持 480p / 720p、4-30 秒及同步 AI 音频
-  - 支持 MP4 和高色彩精度 MOV 输出，异步返回任务 ID
+  - 支持全参考、首尾帧、视频编辑和视频延长四种模式。
+  - 支持 480p 和 720p，可生成同步音频，输出 MP4 或 MOV 文件。
 api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 
@@ -23,8 +20,6 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
 | 参考视频上限 | 9 段 | 5 段 |
 | 参考音频上限 | 10 段 | 5 段 |
 | 生成速度 | 标准 | 更快 |
-
-除上表外，两种模型的参数、取值范围与素材规格相同。
 
 ## Authorizations
 
@@ -57,12 +52,12 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
     </ParamField>
 
     <ParamField body="type" type="string" default="all_reference">
-      参考模式，决定参考素材的使用方式：
+      每次请求选择一种模式。
 
       * `all_reference` - 全参考模式，可使用参考图片、参考视频和参考音频
       * `first_last_frame` - 首尾帧模式，使用首帧和可选的尾帧图片
-
-      两种模式互斥，一次请求只能使用其中一种。
+      * `edit` - 编辑原视频，沿用原宽高比。输出时长由原视频决定，可能略有差异。
+      * `extend` - 视频延长，沿用原视频的宽高比，只返回新增片段。
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
@@ -75,11 +70,14 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      参考视频 URL，仅 `all_reference` 模式有效，最多支持 5 个参考视频。
+      请使用公网可直接访问且能读取时长的 MP4 或 MOV 文件。
+
+      * `all_reference` - 最多 5 段参考视频，每段 2–30 秒，总时长不超过 30 秒。
+      * `edit` - 必须传入 1 段 4–30 秒的原视频。
+      * `extend` - 必须传入 1 段 2–30 秒的原视频。
 
       视频要求：
 
-      * 单个视频时长 2-30 秒，参考视频总时长不超过 30 秒
       * 单个视频最大 200MB
       * 帧率 24-60 FPS
       * 宽高比范围 0.4-2.5
@@ -111,12 +109,12 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
     </ParamField>
 
     <ParamField body="video_length" type="integer" default="5">
-      输出视频时长，单位为秒。
-
-      支持 `4` 到 `30` 之间的整数，默认 `5`。
+      时长为 4–30 秒的整数，默认 5 秒。`extend` 只填写新增片段的时长。`edit` 请勿传入此字段。
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
+      `edit` 和 `extend` 沿用原视频的宽高比，请勿传入 `aspect_ratio`。
+
       视频宽高比：
 
       * `21:9` - 超宽屏
@@ -151,6 +149,17 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
   由调用方生成并保证唯一，支持字母、数字、下划线和横线，长度为 1-64 个字符。后续使用该 ID 查询任务状态和结果。
 </ParamField>
 
+## 视频编辑与延长计费
+
+系统将原视频时长向上取整到秒。两种模式均按所选分辨率下有视频输入的单价计费。以 720p 每秒 8.64 积分为例，4.2 秒的原视频按 5 秒计算。
+
+| `type` | 计费秒数 | 示例费用（积分） |
+| --- | --- | --- |
+| `edit` | 取整后的原视频时长 × 2 | 5 × 2 × 8.64 = 86.4 |
+| `extend` | 取整后的原视频时长 + `video_length` | (5 + 10) × 8.64 = 129.6 |
+
+提交后查看 `data.estimated_credits` 获取预估积分，任务完成后在查询结果中查看 `data.credits_used` 获取实际用量。
+
 ## Response
 
 <ResponseField name="out_task_id" type="string">
@@ -171,6 +180,8 @@ Seedance 2.5 Flash 在 AIReiter 中的模型名称为 `seedance2_5_flash`，是 
 
 ## Query Task
 
+请先检查响应体中的 `statusCode`。即使 HTTP 状态为 200 且 `ok` 为 `true`，`statusCode` 为 400 也表示提交失败。
+
 Seedance 2.5 Flash 采用异步处理。提交成功后，使用同一个 `out_task_id` 查询任务：
 
 ```bash
@@ -179,13 +190,15 @@ curl --request POST \
   --header 'Authorization: Bearer <token>' \
   --header 'Content-Type: application/json' \
   --data '{
-    "out_task_id": "seedance2_5_flash_task_123456"
+    "out_task_id": "seedance2_5_flash_edit_123456"
   }'
 ```
 
 任务完成后，响应中的 `output` 数组会包含生成的视频 URL。完整字段参见[获取任务状态](/zh/api-reference/tasks/status)。
 
 ## Request Examples
+
+请将示例 URL 替换为公网可访问的地址，并为每次请求设置唯一的 `out_task_id`。
 
 <RequestExample>
   ```bash cURL（全参考模式）
@@ -234,6 +247,41 @@ curl --request POST \
         "output_format": "mp4"
       },
       "out_task_id": "seedance2_5_flash_frames_123456"
+    }'
+  ```
+
+  ```bash cURL（视频编辑）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_5_flash",
+      "params": {
+        "prompt": "把白色纸船改成红色，保留原有的镜头运动和水面波纹。",
+        "type": "edit",
+        "video_url": ["https://example.com/paper-boat.mp4"],
+        "resolution": "720p"
+      },
+      "out_task_id": "seedance2_5_flash_edit_123456"
+    }'
+  ```
+
+  ```bash cURL（视频延长）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_5_flash",
+      "params": {
+        "prompt": "延续当前镜头，纸船顺水漂过一座小木桥，保持光线和镜头角度一致。",
+        "type": "extend",
+        "video_url": ["https://example.com/paper-boat.mp4"],
+        "resolution": "720p",
+        "video_length": 10
+      },
+      "out_task_id": "seedance2_5_flash_extend_123456"
     }'
   ```
 
@@ -801,58 +849,64 @@ curl --request POST \
 
 <ResponseExample>
   ```json 200
-{
+  {
     "statusCode": 200,
     "message": "",
     "data": {
-        "out_task_id": "seedance2_5_flash_reference_123456",
-        "status": "pending",
-        "estimated_credits": 100,
-        "created_at": "2025-12-22T06:03:28.242Z"
-    }
-}
+      "task_id": "",
+      "out_task_id": "seedance2_5_flash_edit_123456",
+      "status": "pending",
+      "estimated_credits": 86.4,
+      "created_at": "2026-12-15T06:03:28.242Z"
+    },
+    "ok": true
+  }
   ```
 
   ```json 400
-    {
-        "statusCode": 400,
-        "message": "请求参数无效",
-        "ok": false
-    }
-  ```
-  ```json 401
   {
-    "error": {
-      "code": 401,
-      "message": "身份验证失败，请检查您的API密钥"
-    }
+    "statusCode": 400,
+    "message": "video_length is not supported when type is edit",
+    "data": null,
+    "ok": true
   }
   ```
-```json 433
+
+  ```json 401
   {
-    "error": {
-      "code": 433,
-      "message": "账户余额不足，请充值后再试"
-    }
+    "statusCode": 401,
+    "message": "Invalid API Key.",
+    "ok": false
+  }
+  ```
+
+  ```json 433
+  {
+    "statusCode": 433,
+    "message": "not enough credits",
+    "data": null,
+    "ok": true
   }
   ```
 
   ```json 500
   {
-    "error": {
-      "code": 500,
-      "message": "服务器内部错误，请稍后重试"
-    }
+    "statusCode": 500,
+    "message": "Internal Server Error",
+    "data": null,
+    "ok": true
   }
   ```
 </ResponseExample>
 
-## Mode Rules
+## 模式规则
 
 | type | 可用素材 | 素材限制 |
 | --- | --- | --- |
 | `all_reference` | `image_url`、`video_url`、`audio_url` | 最多 10 张图片、5 段视频、5 段音频 |
 | `first_last_frame` | `image_url` | 1-2 张图片，按顺序为首帧、尾帧；请勿传 `video_url`、`audio_url`；宽高比跟随首帧图片 |
+| `edit` | `video_url` | 必须传入 1 段 4–30 秒的原视频。请勿传入 `video_length` 和 `aspect_ratio` |
+| `extend` | `video_url` | 必须传入 1 段 2–30 秒的原视频。请勿传入 `aspect_ratio`，仅返回新增片段 |
 
 <Warning>
 请确保所有素材 URL 可由公网直接访问。任务为异步处理，请勿使用提交请求的 HTTP 连接等待最终视频。

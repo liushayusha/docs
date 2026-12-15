@@ -1,11 +1,8 @@
 ---
 title: 'Seedance 2.5 Flash 動画生成'
 description: |
-  - Seedance 2.5の高速版。生成速度がより速く、参照素材の上限がより少ない
-  - フル参照と開始・終了フレームの2つの動画生成モードをサポート（両モードは排他的）
-  - フル参照モードは最大で画像10枚、動画5本、音声5本まで対応
-  - 480p / 720p、4〜30秒、および同期AI音声をサポート
-  - MP4および高色精度MOV出力をサポートし、タスクIDを非同期で返却
+  - フル参照、開始・終了フレーム、動画編集、動画延長の4つのモードに対応します。
+  - 480p または 720p の MP4・MOV 動画を出力できます。音声の同期生成にも対応しています。
 api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 import { apiKeyUrl } from '/snippets/_variables.mdx';
@@ -22,8 +19,6 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
 | 参照動画の上限 | 9本 | 5本 |
 | 参照音声の上限 | 10本 | 5本 |
 | 生成速度 | 標準 | より高速 |
-
-上記の表を除き、両モデルのパラメータ、値の範囲、および素材仕様は同じです。
 
 ## Authorizations
 
@@ -56,12 +51,12 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
     </ParamField>
 
     <ParamField body="type" type="string" default="all_reference">
-      参照モード。参照素材の使用方法を決定します：
+      リクエストごとにモードを1つ選択します。
 
       * `all_reference` - 全参照モード。参照画像、参照動画、および参照音声を使用できます
       * `first_last_frame` - 開始・終了フレームモード。開始フレーム画像とオプションの終了フレーム画像を使用します
-
-      2つのモードは排他的であり、1回のリクエストでいずれか一方のみを使用できます。
+      * `edit` - 元動画のアスペクト比を維持して編集します。出力の長さは元動画に応じて決まり、若干前後する場合があります。
+      * `extend` - 元の動画の続きを生成します。追加した部分のみを返します。
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
@@ -74,11 +69,14 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      参照動画の URL。`all_reference` モードでのみ有効で、最大 5 個の参照動画に対応しています。
+      再生時間のメタデータを読み取れる、一般公開された MP4 または MOV ファイルを指定してください。
+
+      * `all_reference` - 各2〜30秒の参照動画を最大5本、合計30秒以内で指定できます。
+      * `edit` - 4〜30秒の元動画を1本指定してください。
+      * `extend` - 2〜30秒の元動画を1本指定してください。
 
       動画の要件：
 
-      * 単一動画の長さは 2〜30 秒、参照動画の合計時間は 30 秒以内
       * 単一動画は最大 200MB
       * フレームレートは 24〜60 FPS
       * アスペクト比の範囲は 0.4〜2.5
@@ -110,12 +108,12 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
     </ParamField>
 
     <ParamField body="video_length" type="integer" default="5">
-      出力動画の長さ（秒単位）。
-
-      `4` から `30` までの整数に対応しており、デフォルトは `5` です。
+      4〜30秒の整数で指定します。既定値は5秒です。`extend` では追加する部分の長さのみを指定します。`edit` では省略してください。
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
+      `edit` と `extend` では元動画のアスペクト比を使用するため、`aspect_ratio` は省略してください。
+
       動画のアスペクト比：
 
       * `21:9` - ウルトラワイド
@@ -150,6 +148,17 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
   呼び出し元が生成し、一意性を保証する必要があります。英数字、アンダースコア（_）、ハイフン（-）に対応しており、長さは 1〜64 文字です。後続の処理でこの ID を使用してタスクのステータスと結果を照会します。
 </ParamField>
 
+## 動画編集と延長の料金
+
+元動画の長さは秒単位で切り上げます。両モードとも、指定した解像度の動画入力ありの単価を適用します。たとえば、720p で1秒あたり 8.64 クレジットの場合、4.2秒の元動画は5秒として計算します。
+
+| `type` | 課金対象の秒数 | 料金の例（クレジット） |
+| --- | --- | --- |
+| `edit` | 切り上げ後の元動画の秒数 × 2 | 5 × 2 × 8.64 = 86.4 |
+| `extend` | 切り上げ後の元動画の秒数 + `video_length` | (5 + 10) × 8.64 = 129.6 |
+
+送信時の `data.estimated_credits` で見積もりを、タスク完了後の `data.credits_used` で実際の使用量を確認できます。
+
 ## Response
 
 <ResponseField name="out_task_id" type="string">
@@ -170,6 +179,8 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
 
 ## Query Task
 
+レスポンス本文の `statusCode` を確認してください。HTTP ステータスが 200 で `ok` が `true` でも、`statusCode` が 400 の場合は送信に失敗しています。
+
 Seedance 2.5 Flashは非同期処理を採用しています。送信が成功したら、同じ `out_task_id` を使用してタスクをクエリします：
 
 ```bash
@@ -178,13 +189,15 @@ curl --request POST \
   --header 'Authorization: Bearer <token>' \
   --header 'Content-Type: application/json' \
   --data '{
-    "out_task_id": "seedance2_5_flash_task_123456"
+    "out_task_id": "seedance2_5_flash_edit_123456"
   }'
 ```
 
 タスクが完了すると、レスポンスの `output` 配列に生成された動画のURLが含まれます。完全なフィールドについては、[タスクステータスの取得](/ja/api-reference/tasks/status)を参照してください。
 
 ## Request Examples
+
+サンプルの URL は公開 URL に置き換え、リクエストごとに一意の `out_task_id` を指定してください。
 
 <RequestExample>
   ```bash cURL（全参照モード）
@@ -233,6 +246,41 @@ curl --request POST \
         "output_format": "mp4"
       },
       "out_task_id": "seedance2_5_flash_frames_123456"
+    }'
+  ```
+
+  ```bash cURL（動画編集）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_5_flash",
+      "params": {
+        "prompt": "白い紙の船を赤くしてください。カメラの動きと水面の波紋はそのままにしてください。",
+        "type": "edit",
+        "video_url": ["https://example.com/paper-boat.mp4"],
+        "resolution": "720p"
+      },
+      "out_task_id": "seedance2_5_flash_edit_123456"
+    }'
+  ```
+
+  ```bash cURL（動画延長）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_5_flash",
+      "params": {
+        "prompt": "紙の船が小さな木の橋の下を流れていくところまで映像を延長してください。光とカメラの角度は変えないでください。",
+        "type": "extend",
+        "video_url": ["https://example.com/paper-boat.mp4"],
+        "resolution": "720p",
+        "video_length": 10
+      },
+      "out_task_id": "seedance2_5_flash_extend_123456"
     }'
   ```
 
@@ -800,58 +848,64 @@ curl --request POST \
 
 <ResponseExample>
   ```json 200
-{
+  {
     "statusCode": 200,
     "message": "",
     "data": {
-        "out_task_id": "seedance2_5_flash_reference_123456",
-        "status": "pending",
-        "estimated_credits": 100,
-        "created_at": "2025-12-22T06:03:28.242Z"
-    }
-}
+      "task_id": "",
+      "out_task_id": "seedance2_5_flash_edit_123456",
+      "status": "pending",
+      "estimated_credits": 86.4,
+      "created_at": "2026-12-15T06:03:28.242Z"
+    },
+    "ok": true
+  }
   ```
 
   ```json 400
-    {
-        "statusCode": 400,
-        "message": "リクエストパラメータが無効です",
-        "ok": false
-    }
-  ```
-  ```json 401
   {
-    "error": {
-      "code": 401,
-      "message": "認証に失敗しました。APIキーを確認してください"
-    }
+    "statusCode": 400,
+    "message": "video_length is not supported when type is edit",
+    "data": null,
+    "ok": true
   }
   ```
-```json 433
+
+  ```json 401
   {
-    "error": {
-      "code": 433,
-      "message": "アカウントの残高が不足しています。チャージしてから再度お試しください"
-    }
+    "statusCode": 401,
+    "message": "Invalid API Key.",
+    "ok": false
+  }
+  ```
+
+  ```json 433
+  {
+    "statusCode": 433,
+    "message": "not enough credits",
+    "data": null,
+    "ok": true
   }
   ```
 
   ```json 500
   {
-    "error": {
-      "code": 500,
-      "message": "サーバー内部エラーが発生しました。しばらくしてから再度お試しください"
-    }
+    "statusCode": 500,
+    "message": "Internal Server Error",
+    "data": null,
+    "ok": true
   }
   ```
 </ResponseExample>
 
-## Mode Rules
+## モード別の制限
 
 | type | 利用可能な素材 | 素材の制限 |
 | --- | --- | --- |
 | `all_reference` | `image_url`、`video_url`、`audio_url` | 最大10枚の画像、5本の動画、5本の音声 |
 | `first_last_frame` | `image_url` | 1〜2枚の画像（順番に最初のフレーム、最後のフレーム）。`video_url`、`audio_url`は渡さないでください。アスペクト比は最初のフレームの画像に従います |
+| `edit` | `video_url` | 4〜30秒の元動画を1本指定してください。`video_length` と `aspect_ratio` を省略します |
+| `extend` | `video_url` | 2〜30秒の元動画を1本指定してください。`aspect_ratio` を省略します。追加した部分のみを返します |
 
 <Warning>
 すべての素材のURLにパブリックネットワークから直接アクセスできることを確認してください。タスクは非同期で処理されるため、リクエストを送信したHTTP接続で最終的な動画の完了を待機しないでください。
