@@ -28,69 +28,69 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 ## Body
 
 <ParamField body="model" type="string" required>
-  Model Name
+  Model name
 
-  Fixed to `seedance2_mini`
+  Must be `seedance2_mini`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  Model parameters object
+  Model Parameters object
 
   <Expandable title="params Object Properties">
     <ParamField body="prompt" type="string" required>
-      Text description for video generation, cannot be empty
+      Text description for video generation. Must not be empty.
     </ParamField>
 
     <ParamField body="type" type="string" required>
-      Reference mode, determines how image/video parameters are used
+      Reference mode, which determines how the image and video Parameters are used
 
-      * `all_reference` — Intelligent reference mode: `image_url` used as character/style reference images (up to 9), `video_url` used as reference videos (up to 3), `audio_url` used as reference audio (up to 3)
-      * `first_last_frame` — First and last frame mode: `image_url` as first frame (only 1), `end_image_url` as last frame, `video_url` and `audio_url` not supported
+      * `all_reference` — Smart reference mode: `image_url` provides character or style reference images (up to 9), `video_url` provides reference videos (up to 3), and `audio_url` provides reference audio clips (up to 3)
+      * `first_last_frame` — First and last frame mode: `image_url` provides the first frame (exactly 1 image), and `end_image_url` provides the last frame. `video_url` and `audio_url` are not supported.
 
-      Required, optional values: `all_reference`, `first_last_frame`
+      Required. Accepted values: `all_reference`, `first_last_frame`
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
       Reference image URLs
 
-      * In `all_reference` mode: up to 9 images, max 30MB each, minimum side length 300px
-      * In `first_last_frame` mode: only 1 image (first frame), max 10MB, minimum side length 300px
+      * `all_reference` mode: Up to 9 images, each no larger than 30 MB, with a minimum side length of 300 px
+      * `first_last_frame` mode: Exactly 1 image (the first frame), no larger than 10 MB, with a minimum side length of 300 px
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
       Reference video URLs
 
-      Only supported in `all_reference` mode. Up to 3; supports `mp4`, `mov`; single video duration 2-15 seconds, total length of all reference videos no more than 15 seconds; max 200MB per video; frame rate 24-60 FPS; resolutions supported are `480p`, `720p`; aspect ratio 0.4-2.5; width and height range 300-6000px; total pixels between 407696 and 8295044
+      Supported only in `all_reference` mode. Up to 3 videos; supported formats: `mp4` and `mov`; each video must be 2-15 seconds long, with a combined duration of no more than 15 seconds; maximum size per video: 200 MB; frame rate: 24-60 FPS; supported resolutions: `480p` and `720p`; aspect ratio: 0.4-2.5; width and height: 300-6000 px each; total pixel count: 407696-8295044
 
-      <Warning>Only valid in `all_reference` mode, do not pass this parameter when `type` is `first_last_frame`</Warning>
+      <Warning>Supported only in `all_reference` mode. Do not pass this parameter when `type` is `first_last_frame`.</Warning>
     </ParamField>
 
     <ParamField body="audio_url" type="string[]">
       Reference audio URLs
 
-      Only supported in `all_reference` mode. Up to 3; supports `WAV`, `MP3`; single audio duration 2-15 seconds, total length of all reference audio no more than 15 seconds; max 15MB per audio file
+      Supported only in `all_reference` mode. Up to 3 audio clips; supported formats: `WAV` and `MP3`; each clip must be 2-15 seconds long, with a combined duration of no more than 15 seconds; maximum size per clip: 15 MB
 
-      <Warning>Audio alone is not supported: at least 1 reference image (`image_url`) or 1 reference video (`video_url`) must be provided together with the audio; do not pass this parameter when `type` is `first_last_frame`</Warning>
+      <Warning>Audio cannot be provided on its own. Include at least 1 reference image (`image_url`) or 1 reference video (`video_url`). Do not pass this parameter when `type` is `first_last_frame`.</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
       Last frame image URL
 
-      Max 10MB
+      Maximum size: 10 MB
 
-      <Note>Only valid in `first_last_frame` mode</Note>
+      <Note>Supported only in `first_last_frame` mode.</Note>
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
       Video aspect ratio
 
       Supported aspect ratios:
-      * `16:9` - Landscape (default)
+      * `16:9` - Landscape (Default)
       * `9:16` - Portrait
       * `1:1` - Square
       * `4:3` - Standard
-      * `3:4` - Portrait standard
-      * `21:9` - Ultra-wide
+      * `3:4` - Standard portrait
+      * `21:9` - Ultrawide
     </ParamField>
 
     <ParamField body="resolution" type="string" default="720p">
@@ -98,42 +98,42 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 
       Supported resolutions:
       * `480p`
-      * `720p` (default)
+      * `720p` (Default)
     </ParamField>
 
     <ParamField body="video_length" type="string" default="5">
-      Video length (seconds)
+      Video duration (seconds)
 
-      Supported length range: 4 to 15 seconds, default 5 seconds
+      Supported duration: 4-15 seconds. Default: 5 seconds.
     </ParamField>
 
     <ParamField body="generate_audio" type="boolean" default="true">
-      Whether to generate audio, default `true`
+      Whether to generate audio. Default: `true`.
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  Initiator task ID
+  Requester's task ID
 
-  User-defined task identifier, required
+  User-defined task identifier. Required.
 </ParamField>
 
 ## Response
 
 <ResponseField name="out_task_id" type="string">
-  Initiator task ID, can be used to query results
+  Task ID supplied by the caller, which can be used to retrieve the result
 </ResponseField>
 <ResponseField name="status" type="string">
-  Initial status, fixed as `"pending"`
+  Initial Status, always `"pending"`
 </ResponseField>
 
 <ResponseField name="estimated_credits" type="number">
-  Estimated consumed credits
+  Estimated number of credits the task will consume
 </ResponseField>
 
 <ResponseField name="created_at" type="string">
-  Creation time (ISO format)
+  Creation timestamp (ISO format)
 </ResponseField>
 
 <RequestExample>
@@ -167,7 +167,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     --data '{
       "model": "seedance2_mini",
       "params": {
-        "prompt": "Transition from sunrise to sunset",
+        "prompt": "A transition from sunrise to sunset",
         "type": "first_last_frame",
         "image_url": ["https://example.com/start.jpg"],
         "end_image_url": "https://example.com/end.jpg",
@@ -482,7 +482,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 401,
-      "message": "Authentication failed, please check your API key"
+      "message": "Authentication failed. Please check your API key."
     }
   }
   ```
@@ -490,7 +490,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 433,
-      "message": "Insufficient account balance, please recharge and try again"
+      "message": "Insufficient account balance. Please add funds and try again."
     }
   }
   ```
@@ -499,7 +499,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 500,
-      "message": "Internal server error, please try again later"
+      "message": "Internal server error. Please try again later."
     }
   }
   ```

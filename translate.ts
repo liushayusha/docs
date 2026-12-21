@@ -2,7 +2,7 @@
  * @Author: yusha
  * @Date: 2025-12-17 14:16:31
  * @LastEditors: yusha
- * @LastEditTime: 2026-11-04 15:21:44
+ * @LastEditTime: 2026-12-21 11:35:55
  * @Description: 
  */
 /**
@@ -76,10 +76,9 @@ const languageMap: Record<string, string> = {
 
 // 添加 tw 的特殊映射（因为 tw 实际对应繁体中文）
 languageMap.tw = "Traditional Chinese";
-
 const openai = new OpenAI({
-  baseURL: "http://135.181.3.185:18356/v1",
-  apiKey: "sk-d6f7b4004477e073a761134aad626faa0d0c6dc858707b55566e5b3115dff18d",
+  baseURL: "https://test-dev.aireiter.com/api/coding/v1",
+  apiKey: "sk-cp-kXIBtMHVqhX4lchLGlAaPXXHemu_oGwjoM5kSWVr",
   // 默认 10 分钟超时 + SDK 内部重试 2 次，请求卡住时会挂起长达 30 分钟；重试由 translateSingleChunk 负责
   timeout: 300_000,
   maxRetries: 0,
@@ -606,7 +605,7 @@ async function translateSingleChunk(sourceLang: string, targetLang: string, text
   for (let attempt = 1; attempt <= MAX_TRANSLATE_RETRIES; attempt++) {
     try {
       const response = await openai.chat.completions.create({
-        model: process.env.TRANSLATE_MODEL || "gemini-4-neon-low",
+        model: process.env.TRANSLATE_MODEL || "gpt-6.2-sol",
         messages: [
           { role: "system", content: translateSystemPrompt },
           { role: "user", content: userPrompt },

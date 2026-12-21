@@ -36,49 +36,49 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <ParamField body="model" type="string" required>
   모델 이름
 
-  다음 모델 변형을 지원합니다(파라미터는 완전히 동일하며 필요에 따라 선택):
+  다음 모델 버전을 지원합니다(매개변수는 모두 동일하므로 필요에 따라 선택하세요).
   * `seedance2` — 표준 버전
-  * `seedance2_face` — 실제 인물 업로드 지원, 기능은 표준 버전과 동일
+  * `seedance2_face` — 실제 인물 업로드를 지원하는 버전으로, 그 외 기능은 표준 버전과 동일합니다
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  모델 파라미터 객체
+  모델 매개변수 객체
 
   <Expandable title="params 객체 속성">
     <ParamField body="prompt" type="string" required>
-      비디오 생성에 사용할 텍스트 설명, 비어 있을 수 없습니다
+      생성할 동영상에 대한 텍스트 설명입니다. 비워 둘 수 없습니다
     </ParamField>
 
     <ParamField body="type" type="string" required>
-      참고 모드, 이미지/비디오 파라미터 사용 방식을 결정합니다
+      이미지 및 동영상 매개변수의 사용 방식을 결정하는 참조 모드
 
-      * `all_reference` — 스마트 참고 모드: `image_url`는 캐릭터/스타일 참고 이미지(최대 9장), `video_url`는 참고 비디오(최대 3개), `audio_url`는 참고 오디오(최대 3개)
-      * `first_last_frame` — 첫-마지막 프레임 모드: `image_url`는 첫 프레임(단 1장), `end_image_url`는 마지막 프레임, `video_url`, `audio_url`는 지원하지 않음
+      * `all_reference` — 스마트 참조 모드: `image_url`은 캐릭터 또는 스타일 참조 이미지(최대 9장), `video_url`은 참조 동영상(최대 3개), `audio_url`은 참조 오디오(최대 3개)로 사용됩니다
+      * `first_last_frame` — 첫 프레임 및 마지막 프레임 모드: `image_url`은 첫 프레임(1장만), `end_image_url`은 마지막 프레임으로 사용되며, `video_url`과 `audio_url`은 지원되지 않습니다
 
-      필수 입력, 선택 가능한 값: `all_reference`, `first_last_frame`
+      필수, 선택 가능한 값: `all_reference`, `first_last_frame`
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
-      참고 이미지 URL
+      참조 이미지 URL
 
-      * `all_reference` 모드: 최대 9장, 각 최대 30MB, 최소 변 길이 300px
-      * `first_last_frame` 모드: 단 1장(첫 프레임), 최대 10MB, 최소 변 길이 300px
+      * `all_reference` 모드: 최대 9장, 이미지당 최대 30MB, 짧은 변의 길이는 최소 300px
+      * `first_last_frame` 모드: 1장만 허용(첫 프레임), 최대 10MB, 짧은 변의 길이는 최소 300px
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
-      참고 비디오 URL
+      참조 동영상 URL
 
-      `all_reference` 모드만 지원. 최대 3개; `mp4`, `mov` 지원; 단일 비디오 길이 2-15초, 모든 참고 비디오 총 길이 15초를 넘지 않음; 단일 비디오 최대 200MB; 프레임률 24-60 FPS; 해상도 `480p`, `720p`, `1080p`, `4K` 지원; 종횡비 0.4-2.5; 너비 및 높이 300-6000px; 전체 픽셀 수 407696-8295044 사이여야 함
+      `all_reference` 모드에서만 지원됩니다. 최대 3개; 지원 형식은 `mp4`, `mov`; 동영상당 길이는 2-15초이며 모든 참조 동영상의 총 길이는 15초 이하; 동영상당 최대 200MB; 프레임 레이트는 24-60 FPS; 지원 해상도는 `480p`, `720p`, `1080p`, `4K`; 가로세로 비율은 0.4-2.5; 가로와 세로는 각각 300-6000px; 총 픽셀 수는 407696-8295044 범위여야 합니다
 
-      <Warning>`all_reference` 모드에서만 유효, `type`이 `first_last_frame`일 경우 이 파라미터를 전달하지 마십시오</Warning>
+      <Warning>`all_reference` 모드에서만 유효합니다. `type`이 `first_last_frame`이면 이 매개변수를 전달하지 마세요</Warning>
     </ParamField>
 
     <ParamField body="audio_url" type="string[]">
-      참고 오디오 URL
+      참조 오디오 URL
 
-      `all_reference` 모드만 지원. 최대 3개; `WAV`, `MP3` 지원; 단일 오디오 길이 2-15초, 모든 참고 오디오 총 길이 15초를 넘지 않음; 단일 오디오 최대 15MB
+      `all_reference` 모드에서만 지원됩니다. 최대 3개; 지원 형식은 `WAV`, `MP3`; 오디오 클립당 길이는 2-15초이며 모든 참조 오디오의 총 길이는 15초 이하; 오디오 클립당 최대 15MB
 
-      <Warning>오디오만 전송할 수 없습니다. 오디오와 함께 참고 이미지(`image_url`) 1장 이상 또는 참고 비디오(`video_url`) 1개 이상을 반드시 제공해야 하며, `type`이 `first_last_frame`일 경우 이 파라미터를 전달하지 마십시오</Warning>
+      <Warning>오디오만 전달할 수는 없습니다. 참조 이미지(`image_url`)를 1장 이상 또는 참조 동영상(`video_url`)을 1개 이상 함께 제공해야 합니다. `type`이 `first_last_frame`이면 이 매개변수를 전달하지 마세요</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
@@ -86,25 +86,25 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 
       최대 10MB
 
-      <Note>`first_last_frame` 모드에서만 유효</Note>
+      <Note>`first_last_frame` 모드에서만 유효합니다</Note>
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
-      비디오 종횡비
+      동영상의 가로세로 비율
 
-      지원되는 종횡비:
-      * `16:9` - 가로 화면(기본값)
-      * `9:16` - 세로 화면
+      지원하는 가로세로 비율:
+      * `16:9` - 가로형(기본값)
+      * `9:16` - 세로형
       * `1:1` - 정사각형
-      * `4:3` - 표준
-      * `3:4` - 세로 표준
-      * `21:9` - 울트라 와이드
+      * `4:3` - 표준형
+      * `3:4` - 세로 표준형
+      * `21:9` - 울트라와이드
     </ParamField>
 
     <ParamField body="resolution" type="string" default="720p">
-      비디오 해상도
+      동영상 해상도
 
-      지원되는 해상도:
+      지원하는 해상도:
       * `480p`
       * `720p`(기본값)
       * `1080p`
@@ -112,42 +112,42 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     </ParamField>
 
     <ParamField body="video_length" type="string" default="5">
-      비디오 길이(초)
+      동영상 길이(초)
 
-      지원 길이 범위: 4~15초, 기본값 5초
+      지원하는 길이 범위: 4~15초, 기본값은 5초
     </ParamField>
 
     <ParamField body="generate_audio" type="boolean" default="true">
-      오디오 생성 여부, 기본값 `true`
+      오디오 생성 여부, 기본값은 `true`
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  요청자 작업 ID
+  요청 측 작업 ID
 
-  사용자가 정의한 작업 식별자, 필수 입력
+  사용자가 지정하는 작업 식별자입니다. 필수 항목입니다
 </ParamField>
 
 ## Response
 
 <ResponseField name="out_task_id" type="string">
-  요청자 작업 ID로 결과 조회에 사용할 수 있습니다
+  요청자가 지정한 작업 ID로, 결과 조회에 사용할 수 있습니다.
 </ResponseField>
 <ResponseField name="status" type="string">
-  초기 상태로, 고정값 `"pending"`
+  초기 상태로, 항상 `"pending"`입니다.
 </ResponseField>
 
 <ResponseField name="estimated_credits" type="number">
-  예상 소모 크레딧
+  예상 크레딧 사용량
 </ResponseField>
 
 <ResponseField name="created_at" type="string">
-  생성 시간(ISO 형식)
+  생성 시간 (ISO 형식)
 </ResponseField>
 
 <RequestExample>
-  ```bash cURL（all_reference 모드）
+  ```bash cURL (all_reference 모드)
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -155,7 +155,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     --data '{
       "model": "seedance2",
       "params": {
-        "prompt": "한 사람이 스튜디오에서 춤추고 있습니다",
+        "prompt": "한 사람이 스튜디오에서 춤을 춘다",
         "type": "all_reference",
         "image_url": ["https://example.com/character.jpg"],
         "video_url": ["https://example.com/dance.mp4"],
@@ -169,7 +169,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     }'
   ```
 
-  ```bash cURL（first_last_frame 모드）
+  ```bash cURL (first_last_frame 모드)
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -177,7 +177,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     --data '{
       "model": "seedance2",
       "params": {
-        "prompt": "일출에서 일몰로 전환",
+        "prompt": "일출에서 일몰로 전환된다",
         "type": "first_last_frame",
         "image_url": ["https://example.com/start.jpg"],
         "end_image_url": "https://example.com/end.jpg",
@@ -197,7 +197,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   payload = {
       "model": "seedance2",
       "params": {
-          "prompt": "한 사람이 스튜디오에서 춤추고 있습니다",
+          "prompt": "한 사람이 스튜디오에서 춤을 춘다",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
           "audio_url": ["https://example.com/music-reference.mp3"],
@@ -225,7 +225,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   const payload = {
     model: "seedance2",
     params: {
-      prompt: "한 사람이 스튜디오에서 춤추고 있습니다",
+      prompt: "한 사람이 스튜디오에서 춤을 춘다",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
       audio_url: ["https://example.com/music-reference.mp3"],
@@ -249,7 +249,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   })
     .then(response => response.json())
     .then(data => console.log(data))
-    .catch(error => console.error('Error:', error));
+    .catch(error => console.error('오류:', error));
   ```
 
   ```go Go
@@ -269,7 +269,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       payload := map[string]interface{}{
           "model": "seedance2",
           "params": map[string]interface{}{
-              "prompt":         "한 사람이 스튜디오에서 춤추고 있습니다",
+              "prompt":         "한 사람이 스튜디오에서 춤을 춘다",
               "type":           "all_reference",
               "image_url":      []string{"https://example.com/character.jpg"},
               "audio_url":      []string{"https://example.com/music-reference.mp3"},
@@ -316,7 +316,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               conn.setRequestProperty("Content-Type", "application/json");
               conn.setDoOutput(true);
 
-              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"한 사람이 스튜디오에서 춤추고 있습니다\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+              String jsonPayload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"한 사람이 스튜디오에서 춤을 춘다\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
               OutputStream os = conn.getOutputStream();
               os.write(jsonPayload.getBytes());
@@ -346,7 +346,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   $payload = array(
       "model" => "seedance2",
       "params" => array(
-          "prompt" => "한 사람이 스튜디오에서 춤추고 있습니다",
+          "prompt" => "한 사람이 작업실에서 춤을 춘다",
           "type" => "all_reference",
           "image_url" => array("https://example.com/character.jpg"),
           "audio_url" => array("https://example.com/music-reference.mp3"),
@@ -384,7 +384,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   payload = {
     model: "seedance2",
     params: {
-      prompt: "한 사람이 스튜디오에서 춤추고 있습니다",
+      prompt: "한 사람이 작업실에서 춤을 춘다",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
       audio_url: ["https://example.com/music-reference.mp3"],
@@ -419,7 +419,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   let payload: [String: Any] = [
       "model": "seedance2",
       "params": [
-          "prompt": "한 사람이 스튜디오에서 춤추고 있습니다",
+          "prompt": "한 사람이 작업실에서 춤을 춘다",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
           "audio_url": ["https://example.com/music-reference.mp3"],
@@ -452,7 +452,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       static async Task Main(string[] args)
       {
           var url = "https://aireiter.com/api/openapi/submit";
-          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"한 사람이 스튜디오에서 춤추고 있습니다\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+          var payload = "{\"model\":\"seedance2\",\"params\":{\"prompt\":\"한 사람이 작업실에서 춤을 춘다\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
           using (var client = new HttpClient())
           {
@@ -484,7 +484,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   ```json 400
     {
         "statusCode": 400,
-        "message": "잘못된 요청 파라미터",
+        "message": "요청 매개변수가 올바르지 않습니다",
         "ok": false
     }
   ```
@@ -492,7 +492,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 401,
-      "message": "인증 실패, API 키를 확인하세요"
+      "message": "인증에 실패했습니다. API 키를 확인해 주세요"
     }
   }
   ```
@@ -500,7 +500,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 433,
-      "message": "계정 잔액 부족, 충전 후 다시 시도하세요"
+      "message": "계정 잔액이 부족합니다. 충전한 후 다시 시도해 주세요"
     }
   }
   ```
@@ -509,7 +509,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 500,
-      "message": "서버 내부 오류, 잠시 후 다시 시도하세요"
+      "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해 주세요"
     }
   }
   ```

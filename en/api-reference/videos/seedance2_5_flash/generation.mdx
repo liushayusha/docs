@@ -1,8 +1,8 @@
 ---
 title: 'Seedance 2.5 Flash Video Generation'
 description: |
-  - Generate videos with full references or first and last frames, edit a video, or extend a clip.
-  - Generate 480p or 720p video in MP4 or MOV format with optional synchronized audio.
+  - Supports four modes: full reference, first and last frames, video editing, and video extension.
+  - Supports 480p and 720p, can generate synchronized audio, and outputs MP4 or MOV files.
 api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 import { apiKeyUrl } from '/snippets/_variables.mdx';
@@ -11,14 +11,14 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 The model name for Seedance 2.5 Flash in AIReiter is `seedance2_5_flash`. It is the fast version of Seedance 2.5: it generates faster, has a lower limit on reference materials, and shares the same parameter structure as `seedance2_5`.
 </Note>
 
-## Differences from Seedance 2.5
+## 与 Seedance 2.5 的差异
 
 | Item | `seedance2_5` | `seedance2_5_flash` |
 | --- | --- | --- |
-| Reference Image Limit | 30 images | 10 images |
-| Reference Video Limit | 9 clips | 5 clips |
-| Reference Audio Limit | 10 clips | 5 clips |
-| Generation Speed | Standard | Faster |
+| Reference image limit | 30 images | 10 images |
+| Reference video limit | 9 clips | 5 clips |
+| Reference audio limit | 10 clips | 5 clips |
+| Generation speed | Standard | Faster |
 
 ## Authorizations
 
@@ -35,67 +35,67 @@ The model name for Seedance 2.5 Flash in AIReiter is `seedance2_5_flash`. It is 
 ## Body
 
 <ParamField body="model" type="string" required>
-  Model name, fixed as:
+  Model name. Use this fixed value:
 
   * `seedance2_5_flash`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  Model parameters object.
+  Object containing the model Parameters.
 
   <Expandable title="params Object Properties">
     <ParamField body="prompt" type="string" required>
-      Text description for video generation.
+      Text Description of the video to Generate.
 
-      It is recommended to describe the subject, scene, action, camera movement, visual style, dialogue, and ambient sound.
+      Describe the subject, scene, action, camera movement, visual style, dialogue, and ambient sounds.
     </ParamField>
 
     <ParamField body="type" type="string" default="all_reference">
-      Choose one mode per request.
+      Select one mode per Request.
 
-      * `all_reference` - Full reference mode, allows using reference images, reference videos, and reference audio
-      * `first_last_frame` - First and last frame mode, uses a first frame image and an optional last frame image
-      * `edit` - Edit a video at its original aspect ratio. The output duration follows the source and may vary slightly.
-      * `extend` - Continue the source video. The result contains only the new segment.
+      * `all_reference` - All-reference mode. Supports reference images, videos, and audio.
+      * `first_last_frame` - First-and-last-frame mode. Uses a first-frame image and an Optional last-frame image.
+      * `edit` - Edit the source video while preserving its aspect ratio. The output duration depends on the source video and may vary slightly.
+      * `extend` - Extend the source video while preserving its aspect ratio. Returns only the added segment.
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
       Reference image URL.
 
-      * `all_reference` mode: Up to 10 images; max 30MB per image; minimum side length of 300px
-      * `first_last_frame` mode: 1-2 images, used sequentially as the first frame and last frame; max 10MB per image
+      * `all_reference` mode: Up to 10 images; up to 30 MB per image; the shorter side of each image must be at least 300 px.
+      * `first_last_frame` mode: 1-2 images, used in order as the first and last frames; up to 10 MB per image.
 
       The URL must be directly accessible from the public internet.
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      Use publicly accessible MP4 or MOV files with readable duration metadata.
+      Use MP4 or MOV files that are directly accessible from the public internet and whose durations can be determined.
 
-      * `all_reference` - Up to 5 clips of 2–30 seconds each, 30 seconds in total.
-      * `edit` - Exactly one source video, 4–30 seconds.
-      * `extend` - Exactly one source video, 2–30 seconds.
+      * `all_reference` - Up to 5 reference videos, each 2–30 seconds long, with a combined duration of no more than 30 seconds.
+      * `edit` - Provide 1 source video that is 4–30 seconds long.
+      * `extend` - Provide 1 source video that is 2–30 seconds long.
 
       Video requirements:
 
-      * Max 200MB per video
+      * Maximum file size per video: 200 MB
       * Frame rate: 24-60 FPS
-      * Aspect ratio range: 0.4-2.5
-      * Width and height range: 300-6000px
-      * Total pixel count range: 409600-927408
+      * Aspect ratio: 0.4-2.5
+      * Width and height: 300-6000 px each
+      * Total pixel count: 409600-927408
 
-      <Warning>Do not pass this parameter in `first_last_frame` mode.</Warning>
+      <Warning>Do not include this parameter in `first_last_frame` mode.</Warning>
     </ParamField>
 
     <ParamField body="audio_url" type="string | string[]">
-      Reference audio URL, valid only in `all_reference` mode. Supports up to 5 audio files.
+      Reference audio URL. Only supported in `all_reference` mode, which accepts up to 5 audio files.
 
       Audio requirements:
 
-      * Single audio duration: 2-30 seconds; total duration of reference audio must not exceed 30 seconds
-      * Supports WAV, MP3
-      * Max 15MB per audio file
+      * Each audio file must be 2-30 seconds long, and the total duration of all reference audio must not exceed 30 seconds.
+      * Supported formats: WAV, MP3
+      * Maximum file size per audio file: 15 MB
 
-      <Warning>Do not pass this parameter in `first_last_frame` mode.</Warning>
+      <Warning>Do not include this parameter in `first_last_frame` mode.</Warning>
     </ParamField>
 
     <ParamField body="resolution" type="string" default="720p">
@@ -108,45 +108,56 @@ The model name for Seedance 2.5 Flash in AIReiter is `seedance2_5_flash`. It is 
     </ParamField>
 
     <ParamField body="video_length" type="integer" default="5">
-      Duration in whole seconds from 4 to 30 (default 5). For `extend`, set only the length of the new segment. Omit this field for `edit`.
+      Duration as an integer from 4 to 30 seconds. The Default is 5 seconds. For `extend`, specify only the duration of the added segment. For `edit`, omit this field.
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
-      Omit `aspect_ratio` for `edit` and `extend`. Both modes follow the source video.
+      `edit` and `extend` preserve the source video's aspect ratio. Do not include `aspect_ratio` in either mode.
 
       Video aspect ratio:
 
-      * `21:9` - Ultra-widescreen
-      * `16:9` - Landscape, default
+      * `21:9` - Ultrawide
+      * `16:9` - Landscape, Default
       * `9:16` - Portrait
       * `4:3` - Standard landscape
       * `3:4` - Standard portrait
       * `1:1` - Square
 
-      In `first_last_frame` mode, the aspect ratio follows the first frame image, and this parameter does not take effect.
+      In `first_last_frame` mode, the aspect ratio matches the first-frame image and this parameter is ignored.
     </ParamField>
 
     <ParamField body="generate_audio" type="boolean" default="true">
-      Whether to generate AI audio synchronized with the video.
+      Whether to Generate AI audio synchronized with the video.
 
-      * `true` - Generate audio, default
-      * `false` - Do not generate audio
+      * `true` - Generate audio, Default
+      * `false` - Do not Generate audio
     </ParamField>
 
     <ParamField body="output_format" type="string" default="mp4">
       Output video format:
 
-      * `mp4` - Universal format with smaller file size, default
-      * `mov` - High color precision format (yuv444p), suitable for post-processing extension and splicing
+      * `mp4` - Widely compatible format with smaller file sizes, Default
+      * `mov` - High color fidelity format (yuv444p), suitable for extending or joining clips in post-production
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  Initiator task ID.
+  Caller-generated task ID.
 
-  Generated by the caller and guaranteed to be unique. Supports letters, numbers, underscores, and hyphens, with a length of 1-64 characters. This ID will be used subsequently to query the task status and results.
+  The caller must Generate a unique ID of 1-64 characters using letters, numbers, underscores, and hyphens. Use this ID later to Query the task Status and results.
 </ParamField>
+
+## 视频编辑与延长计费
+
+The system rounds the original video's duration up to the nearest whole second. Both modes are billed at the video input rate for the selected resolution. For example, at 8.64 credits per second for 720p, a 4.2-second original video is billed as 5 seconds.
+
+| `type` | Billable Seconds | Example Cost (Credits) |
+| --- | --- | --- |
+| `edit` | Rounded-up original video duration × 2 | 5 × 2 × 8.64 = 86.4 |
+| `extend` | Rounded-up original video duration + `video_length` | (5 + 10) × 8.64 = 129.6 |
+
+After submission, check `data.estimated_credits` for the estimated cost in credits. Once the task is completed, check `data.credits_used` in the query result for the actual credits used.
 
 ## Billing for editing and extension
 
@@ -159,29 +170,11 @@ AIReiter rounds the source duration up to the next whole second. Both modes use 
 
 Check `data.estimated_credits` after submission and `data.credits_used` when the task completes.
 
-## Response
-
-<ResponseField name="out_task_id" type="string">
-  Initiator task ID, which can be used to query the result.
-</ResponseField>
-
-<ResponseField name="status" type="string">
-  Initial status, typically `"pending"`.
-</ResponseField>
-
-<ResponseField name="estimated_credits" type="number">
-  Estimated credits consumed.
-</ResponseField>
-
-<ResponseField name="created_at" type="string">
-  Creation time in ISO 8601 format.
-</ResponseField>
-
 ## Query Task
 
-Check `statusCode` in the response body. A value of 400 means submission failed even if the HTTP status is 200 and `ok` is `true`.
+First, check `statusCode` in the Response Body. Even if the HTTP status is 200 and `ok` is `true`, a `statusCode` of 400 means the submission failed.
 
-Seedance 2.5 Flash uses asynchronous processing. After a successful submission, use the same `out_task_id` to query the task:
+Seedance 2.5 Flash processes tasks asynchronously. After a successful submission, use the same `out_task_id` to query the task:
 
 ```bash
 curl --request POST \
@@ -193,11 +186,11 @@ curl --request POST \
   }'
 ```
 
-Once the task is completed, the `output` array in the response will contain the generated video URLs. For the full list of fields, see [Get Task Status](/en/api-reference/tasks/status).
+Once the task is complete, the `output` array in the response contains the generated video URLs. For a full list of fields, see [Get Task Status](/en/api-reference/tasks/status).
 
 ## Request Examples
 
-Replace the sample URLs with public URLs and use a unique `out_task_id` for each request.
+Replace the example URLs with publicly accessible URLs and set a unique `out_task_id` for each request.
 
 <RequestExample>
   ```bash cURL (All-Reference Mode)
@@ -208,7 +201,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "Cinematic product short film, keeping character and product appearance consistent, smooth camera orbit, accompanied by natural ambient sound",
+        "prompt": "Create a cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera movement and natural ambient sound.",
         "type": "all_reference",
         "image_url": [
           "https://example.com/character.jpg",
@@ -226,7 +219,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     }'
   ```
 
-  ```bash cURL (First-and-Last-Frame Mode)
+  ```bash cURL (First and Last Frame Mode)
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -234,7 +227,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "Naturally transition from an early morning city skyline to night lights, slow camera push-in",
+        "prompt": "Transition naturally from the early-morning city skyline to the city lit up at night as the camera slowly pushes in.",
         "type": "first_last_frame",
         "image_url": [
           "https://example.com/first-frame.jpg",
@@ -249,7 +242,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     }'
   ```
 
-  ```bash cURL（Video editing）
+  ```bash cURL (Video Editing)
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -257,7 +250,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "Change the paper boat from white to red. Preserve the camera movement and the ripples on the water.",
+        "prompt": "Change the white paper boat to red while preserving the original camera movement and ripples on the water.",
         "type": "edit",
         "video_url": ["https://example.com/paper-boat.mp4"],
         "resolution": "720p"
@@ -266,7 +259,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     }'
   ```
 
-  ```bash cURL（Video extension）
+  ```bash cURL (Video Extension)
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -274,7 +267,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "Continue the shot as the paper boat drifts under a small wooden bridge. Keep the lighting and camera angle consistent.",
+        "prompt": "Continue the current shot as the paper boat drifts downstream past a small wooden bridge. Keep the lighting and camera angle consistent.",
         "type": "extend",
         "video_url": ["https://example.com/paper-boat.mp4"],
         "resolution": "720p",
@@ -292,7 +285,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   payload = {
       "model": "seedance2_5_flash",
       "params": {
-          "prompt": "Cinematic product short film, keeping character and product appearance consistent, smooth camera orbit, accompanied by natural ambient sound",
+          "prompt": "Create a cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera movement and natural ambient sound.",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url": ["https://example.com/motion-reference.mp4"],
@@ -322,7 +315,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   const payload = {
     model: "seedance2_5_flash",
     params: {
-      prompt: "Cinematic product short film, keeping character and product appearance consistent, smooth camera orbit, accompanied by natural ambient sound",
+      prompt: "Create a cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera movement and natural ambient sound.",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg", "https://example.com/product.jpg"],
       video_url: ["https://example.com/motion-reference.mp4"],
@@ -368,7 +361,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
       payload := map[string]interface{}{
           "model": "seedance2_5_flash",
           "params": map[string]interface{}{
-              "prompt": "Cinematic product short film, keeping character and product appearance consistent, smooth camera orbit, accompanied by natural ambient sound",
+              "prompt": "Create a cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera movement and natural ambient sound.",
               "type": "all_reference",
               "image_url": []interface{}{
                   "https://example.com/character.jpg",
@@ -421,7 +414,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
               {
                 "model": "seedance2_5_flash",
                 "params": {
-                  "prompt": "Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, paired with natural ambient sound",
+                  "prompt": "A cinematic product short with consistent appearances for the person and the product, a smooth orbiting camera move, and natural ambient sound",
                   "type": "all_reference",
                   "image_url": [
                     "https://example.com/character.jpg",
@@ -467,7 +460,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   $payload = [
       "model" => "seedance2_5_flash",
       "params" => [
-          "prompt" => "Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, paired with natural ambient sound",
+          "prompt" => "A cinematic product short with consistent appearances for the person and the product, a smooth orbiting camera move, and natural ambient sound",
           "type" => "all_reference",
           "image_url" => ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url" => ["https://example.com/motion-reference.mp4"],
@@ -507,7 +500,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   payload = {
     model: "seedance2_5_flash",
     params: {
-      prompt: "Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, paired with natural ambient sound",
+      prompt: "A cinematic product short with consistent appearances for the person and the product, a smooth orbiting camera move, and natural ambient sound",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg", "https://example.com/product.jpg"],
       video_url: ["https://example.com/motion-reference.mp4"],
@@ -540,7 +533,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   let payload: [String: Any] = [
       "model": "seedance2_5_flash",
       "params": [
-          "prompt": "Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, paired with natural ambient sound",
+          "prompt": "A cinematic product short with consistent appearances for the person and the product, a smooth orbiting camera move, and natural ambient sound",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url": ["https://example.com/motion-reference.mp4"],
@@ -590,7 +583,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
                 {
                     ""model"": ""seedance2_5_flash"",
                     ""params"": {
-                        ""prompt"": ""Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, accompanied by natural ambient sounds"",
+                        ""prompt"": ""A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera move and natural ambient sound."",
                         ""type"": ""all_reference"",
                         ""image_url"": [
                             ""https://example.com/character.jpg"",
@@ -636,7 +629,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
 
       if(curl) {
           const char *url = "https://aireiter.com/api/openapi/submit";
-          const char *payload = "{\"model\":\"seedance2_5_flash\",\"params\":{\"prompt\":\"Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, accompanied by natural ambient sounds\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\",\"https://example.com/product.jpg\"],\"video_url\":[\"https://example.com/motion-reference.mp4\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"resolution\":\"720p\",\"video_length\":8,\"aspect_ratio\":\"16:9\",\"generate_audio\":true,\"output_format\":\"mov\"},\"out_task_id\":\"seedance2_5_flash_reference_123456\"}";
+          const char *payload = "{\"model\":\"seedance2_5_flash\",\"params\":{\"prompt\":\"A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera move and natural ambient sound.\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\",\"https://example.com/product.jpg\"],\"video_url\":[\"https://example.com/motion-reference.mp4\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"resolution\":\"720p\",\"video_length\":8,\"aspect_ratio\":\"16:9\",\"generate_audio\":true,\"output_format\":\"mov\"},\"out_task_id\":\"seedance2_5_flash_reference_123456\"}";
 
           struct curl_slist *headers = NULL;
           headers = curl_slist_append(headers, "Authorization: Bearer <token>");
@@ -672,7 +665,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
           NSDictionary *payload = @{
               @"model": @"seedance2_5_flash",
               @"params": @{
-                  @"prompt": @"Cinematic product short film, maintaining consistent character and product appearance, smooth orbiting camera movement, accompanied by natural ambient sounds",
+                  @"prompt": @"A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera move and natural ambient sound.",
                   @"type": @"all_reference",
                   @"image_url": @[
                       @"https://example.com/character.jpg",
@@ -730,7 +723,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   let payload = {|{
     "model": "seedance2_5_flash",
     "params": {
-      "prompt": "Cinematic product short film, maintaining consistent appearance of character and product, smooth orbiting camera movement, accompanied by natural ambient sound",
+      "prompt": "A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera shot and natural ambient sound.",
       "type": "all_reference",
       "image_url": [
         "https://example.com/character.jpg",
@@ -775,7 +768,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
     final payload = {
           "model": "seedance2_5_flash",
           "params": {
-              "prompt": "Cinematic product short film, maintaining consistent appearance of character and product, smooth orbiting camera movement, accompanied by natural ambient sound",
+              "prompt": "A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera shot and natural ambient sound.",
               "type": "all_reference",
               "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
               "video_url": ["https://example.com/motion-reference.mp4"],
@@ -811,7 +804,7 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   payload <- list(
     model = "seedance2_5_flash",
     params = list(
-      prompt = "Cinematic product short film, maintaining consistent appearance of character and product, smooth orbiting camera movement, accompanied by natural ambient sound",
+      prompt = "A cinematic product short. Keep the character and product looking consistent, with a smooth orbiting camera shot and natural ambient sound.",
       type = "all_reference",
       image_url = list(
         "https://example.com/character.jpg",
@@ -898,15 +891,15 @@ Replace the sample URLs with public URLs and use a unique `out_task_id` for each
   ```
 </ResponseExample>
 
-## Mode Rules
+## 模式规则
 
-| type | Available Assets | Asset Limits |
+| type | Supported Inputs | Input Limitations |
 | --- | --- | --- |
-| `all_reference` | `image_url`, `video_url`, `audio_url` | Up to 10 images, 5 videos, 5 audio clips |
-| `first_last_frame` | `image_url` | 1-2 images, serving as the first frame and last frame in order; do not pass `video_url` or `audio_url`; aspect ratio follows the first frame image |
-| `edit` | `video_url` | Exactly one source video, 4–30 seconds. Omit `video_length` and `aspect_ratio` |
-| `extend` | `video_url` | Exactly one source video, 2–30 seconds. Omit `aspect_ratio`. Only the new segment is returned. |
+| `all_reference` | `image_url`, `video_url`, `audio_url` | Up to 10 images, 5 videos, and 5 audio clips |
+| `first_last_frame` | `image_url` | Provide 1-2 images: the first frame, then the last frame if provided. Do not pass `video_url` or `audio_url`. The aspect ratio matches that of the first frame. |
+| `edit` | `video_url` | Provide exactly 1 source video that is 4–30 seconds long. Do not pass `video_length` or `aspect_ratio`. |
+| `extend` | `video_url` | Provide exactly 1 source video that is 2–30 seconds long. Do not pass `aspect_ratio`. Only the newly added segment is returned. |
 
 <Warning>
-Please ensure all asset URLs are directly accessible from the public internet. Tasks are processed asynchronously; do not use the HTTP connection that submitted the request to wait for the final video.
+Make sure all input URLs are directly accessible from the public internet. Tasks are processed asynchronously. Do not keep the HTTP connection used to submit the Request open while waiting for the final video.
 </Warning>

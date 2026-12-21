@@ -33,98 +33,98 @@ MiniMax H3 Turbo의 AIReiter 내 모델명은 `minimax_h3_turbo`입니다. 해�
 ## Body
 
 <ParamField body="model" type="string" required>
-  모델 이름입니다. 고정 사용:
+  모델 이름. 다음 고정값을 사용합니다.
 
   * `minimax_h3_turbo`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  모델 파라미터 객체입니다.
+  모델 매개변수 객체입니다.
 
   <Expandable title="params 객체 속성">
     <ParamField body="prompt" type="string" required>
-      비디오 생성을 위한 텍스트 설명입니다.
+      생성할 동영상을 설명하는 텍스트입니다.
 
-      피사체, 장면, 카메라 워크, 동작, 스타일, 조명, 리듬 등의 내용을 설명할 수 있습니다.
+      피사체, 장면, 카메라 움직임, 동작, 스타일, 조명, 리듬 등을 설명할 수 있습니다.
 
-      참조 자료를 사용할 경우, 프롬프트에 '이미지1 / 비디오1 / 오디오1' 형식으로 업로드된 콘텐츠를 순서대로 지정할 수 있습니다.
+      참고 자료를 사용하는 경우, 프롬프트에서 「이미지1 / 동영상1 / 오디오1」과 같이 업로드한 순서대로 자료를 지칭할 수 있습니다.
     </ParamField>
 
     <ParamField body="video_length" type="number" default="6">
-      생성할 비디오의 길이(단위: 초)입니다.
+      생성할 동영상의 길이입니다. 단위는 초입니다.
 
-      지원되는 정수: `6`부터 `15`까지.
+      지원하는 정수 범위: `6`부터 `15`까지.
     </ParamField>
 
     <ParamField body="resolution" type="string" default="768p">
-      출력 해상도입니다. `768p`로 고정되어 있으며, 생략할 수 있습니다.
+      출력 해상도입니다. `768p`로 고정되며 생략할 수 있습니다.
     </ParamField>
 
     <ParamField body="supported_params" type="string" default="quality">
       생성 모드입니다.
 
-      지원되는 값:
+      지원 값:
 
       * `fast` - 고속 모드
       * `quality` - 고품질 모드, 기본값
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
-      비디오 화면비입니다.
+      동영상의 가로세로 비율입니다.
 
-      지원되는 화면비:
+      지원하는 가로세로 비율:
 
-      * `16:9` - 가로 모드, 기본값
-      * `9:16` - 세로 모드
+      * `16:9` - 가로형, 기본값
+      * `9:16` - 세로형
       * `1:1` - 정사각형
-      * `4:3` - 표준 가로
-      * `3:4` - 표준 세로
-      * `21:9` - 울트라와이드
+      * `4:3` - 표준 가로형
+      * `3:4` - 표준 세로형
+      * `21:9` - 초광폭 화면
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
-      참조 이미지 URL, 선택 사항입니다. 최대 8장.
+      참고 이미지 URL입니다. 선택 사항이며 최대 8장까지 전달할 수 있습니다.
 
-      이미지를 전달하지 않으면 텍스트 투 비디오로 작동하며, 이미지를 전달하면 피사체, 스타일 또는 구도를 유도하는 참조 이미지로 사용됩니다.
+      이미지를 전달하지 않으면 텍스트로 동영상을 생성합니다. 이미지를 전달하면 피사체, 스타일 또는 구도를 정하는 데 참고합니다.
 
-      이미지 요구사항:
+      이미지 요구 사항:
 
       * JPEG, PNG, WEBP 지원
-      * 단일 이미지 최대 20MB
-      * URL은 공개적으로 접근 가능해야 함
+      * 이미지당 최대 20MB
+      * URL은 공개적으로 접근할 수 있어야 합니다.
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      참조 비디오 URL, 선택 사항입니다. 최대 3개.
+      참고 동영상 URL입니다. 선택 사항이며 최대 3개까지 전달할 수 있습니다.
 
-      동작, 카메라 워크 또는 리듬을 유도하는 데 사용됩니다.
+      동작, 카메라 움직임 또는 리듬을 정하는 데 사용됩니다.
 
-      비디오 요구사항:
+      동영상 요구 사항:
 
       * MP4, MOV 지원
-      * 단일 비디오 최대 100MB
-      * 모든 참조 비디오의 총 길이 최대 15초
-      * 각 비디오는 `video_length`만큼만 사용됩니다. 사용 시간(총 길이와 '비디오 수 × `video_length`' 중 작은 값)이 10초를 넘으면 요청이 거부됩니다(과금되지 않음)
-      * URL은 공개적으로 접근 가능해야 함
+      * 동영상당 최대 100MB
+      * 모든 참고 동영상의 총 길이는 15초를 초과할 수 없습니다.
+      * 각 동영상에서는 최대 `video_length`만큼의 구간만 사용합니다. 실제 사용 시간은 「총 길이」와 「동영상 개수 × `video_length`」 중 작은 값이며, 10초를 초과하면 요청이 거부됩니다(요금은 부과되지 않음).
+      * URL은 공개적으로 접근할 수 있어야 합니다.
     </ParamField>
 
     <ParamField body="audio_url" type="string | string[]">
-      참조 오디오 URL, 선택 사항입니다. 최대 3개.
+      참고 오디오 URL입니다. 선택 사항이며 최대 3개까지 전달할 수 있습니다.
 
-      오디오 요구사항:
+      오디오 요구 사항:
 
       * MP3, WAV 지원
-      * 단일 오디오 최대 20MB
-      * 단일 오디오 길이 최대 15초
-      * URL은 공개적으로 접근 가능해야 함
+      * 오디오당 최대 20MB
+      * 오디오당 길이는 15초를 초과할 수 없습니다.
+      * URL은 공개적으로 접근할 수 있어야 합니다.
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  요청자 작업 ID입니다.
+  요청자가 지정하는 작업 ID입니다.
 
-  사용자 정의 작업 식별자이며 필수 항목입니다. 이후 이 ID를 사용하여 작업 상태와 결과를 조회할 수 있습니다.
+  사용자가 직접 지정하는 작업 식별자로, 필수입니다. 나중에 이 ID로 작업 상태와 결과를 조회할 수 있습니다.
 </ParamField>
 
 ## Response

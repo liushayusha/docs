@@ -1,7 +1,7 @@
 [
   {
     "id": "__frontmatter__",
-    "hash": "38a4f68a",
+    "hash": "b2e90dd5",
     "index": 0
   },
   {
@@ -11,7 +11,7 @@
   },
   {
     "id": "section-0-与-seedance-2-5-的差异",
-    "hash": "a3de0374",
+    "hash": "ec675c64",
     "index": 2
   },
   {
@@ -21,27 +21,32 @@
   },
   {
     "id": "section-2-body",
-    "hash": "794740f8",
+    "hash": "1ed11c1e",
     "index": 4
   },
   {
-    "id": "section-3-response",
-    "hash": "5170b993",
+    "id": "section-3-视频编辑与延长计费",
+    "hash": "46152407",
     "index": 5
   },
   {
-    "id": "section-4-query-task",
-    "hash": "374fbb5e",
+    "id": "section-4-response",
+    "hash": "5170b993",
     "index": 6
   },
   {
-    "id": "section-5-request-examples",
-    "hash": "226e5651",
+    "id": "section-5-query-task",
+    "hash": "afc2c42b",
     "index": 7
   },
   {
-    "id": "section-6-mode-rules",
-    "hash": "a0e851c9",
+    "id": "section-6-request-examples",
+    "hash": "cbc59b6f",
     "index": 8
+  },
+  {
+    "id": "section-7-模式规则",
+    "hash": "4e185343",
+    "index": 9
   }
 ]

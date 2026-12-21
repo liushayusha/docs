@@ -33,40 +33,40 @@ The model name for MiniMax H3 Turbo in AIReiter is `minimax_h3_turbo`. This mode
 ## Body
 
 <ParamField body="model" type="string" required>
-  Model name, fixed value:
+  Model name. Use the following fixed value:
 
   * `minimax_h3_turbo`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  Model parameters object.
+  Object containing the model parameters.
 
   <Expandable title="params Object Properties">
     <ParamField body="prompt" type="string" required>
-      Text description for video generation.
+      Text description of the video to generate.
 
-      Can describe subjects, scenes, camera movements, actions, styles, lighting, rhythm, and other content.
+      You can describe the subject, scene, camera movement, action, style, lighting, pacing, and more.
 
-      When using reference assets, you can refer to uploaded content in order within the prompt using "Image 1 / Video 1 / Audio 1".
+      When using reference media, you can refer to the uploaded items in order in the prompt using "Image 1 / Video 1 / Audio 1".
     </ParamField>
 
     <ParamField body="video_length" type="number" default="6">
-      Generated video duration, in seconds.
+      Duration of the generated video, in seconds.
 
-      Supports integers: `6` to `15`.
+      Supported integers: `6` to `15`.
     </ParamField>
 
     <ParamField body="resolution" type="string" default="768p">
-      Output resolution, fixed at `768p`, optional.
+      Output resolution. Fixed at `768p`. You can omit this parameter.
     </ParamField>
 
     <ParamField body="supported_params" type="string" default="quality">
-      Generation tier.
+      Generation mode.
 
       Supported values:
 
-      * `fast` - Fast tier
-      * `quality` - High quality tier, default value
+      * `fast` - Fast mode
+      * `quality` - High-quality mode (default)
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
@@ -74,57 +74,57 @@ The model name for MiniMax H3 Turbo in AIReiter is `minimax_h3_turbo`. This mode
 
       Supported aspect ratios:
 
-      * `16:9` - Landscape, default value
+      * `16:9` - Landscape (default)
       * `9:16` - Portrait
       * `1:1` - Square
       * `4:3` - Standard landscape
       * `3:4` - Standard portrait
-      * `21:9` - Ultra-widescreen
+      * `21:9` - Ultrawide
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
-      Reference image URL, optional. Up to 8 images.
+      Reference image URLs. Optional. Up to 8 images.
 
-      Generates text-to-video when no images are provided; when images are provided, they serve as reference images to guide the subject, style, or composition.
+      If you omit images, the model generates video from text. If you provide images, the model uses them as references to guide the subject, style, or composition.
 
       Image requirements:
 
-      * Supports JPEG, PNG, WEBP
-      * Maximum 20 MB per image
-      * URL must be publicly accessible
+      * Supported formats: JPEG, PNG, and WEBP
+      * Maximum size per image: 20 MB
+      * URLs must be publicly accessible
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      Reference video URL, optional. Up to 3 videos.
+      Reference video URLs. Optional. Up to 3 clips.
 
-      Used to guide action, camera movement, or rhythm.
+      Used to guide action, camera movement, or pacing.
 
       Video requirements:
 
-      * Supports MP4, MOV
-      * Maximum 100 MB per video
-      * Total duration of all reference videos cannot exceed 15 seconds
-      * Each video is used only up to `video_length`; seconds used (the smaller of total duration and number of videos × `video_length`) cannot exceed 10 seconds, otherwise the request is rejected (not charged)
-      * URL must be publicly accessible
+      * Supported formats: MP4 and MOV
+      * Maximum size per video: 100 MB
+      * The combined duration of all reference videos must not exceed 15 seconds
+      * Only up to `video_length` seconds of each clip are used. The duration actually used is the smaller of the total duration and the number of clips × `video_length`. If that duration exceeds 10 seconds, the request is rejected and you are not charged.
+      * URLs must be publicly accessible
     </ParamField>
 
     <ParamField body="audio_url" type="string | string[]">
-      Reference audio URL, optional. Up to 3 audio files.
+      Reference audio URLs. Optional. Up to 3 clips.
 
       Audio requirements:
 
-      * Supports MP3, WAV
-      * Maximum 20 MB per audio file
-      * Duration per audio file cannot exceed 15 seconds
-      * URL must be publicly accessible
+      * Supported formats: MP3 and WAV
+      * Maximum size per audio clip: 20 MB
+      * Each audio clip must not exceed 15 seconds
+      * URLs must be publicly accessible
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  Initiator task ID.
+  Task ID provided by the caller.
 
-  User-defined task identifier, required. Can be used subsequently to query task status and results.
+  A user-defined task identifier. Required. You can use this ID later to query the task status and result.
 </ParamField>
 
 ## Response

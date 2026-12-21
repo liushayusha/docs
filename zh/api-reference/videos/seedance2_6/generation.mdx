@@ -1,0 +1,230 @@
+---
+title: 'Seedance 2.6 视频生成'
+description: '用文字、首尾帧或多种参考素材生成 4–30 秒视频，支持720p、1080p、4K，可同步生成声音。'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+使用 `seedance2_6` 提交异步视频任务。如需快速尝试不同运镜，可使用 [Seedance 2.6 Flash](/zh/api-reference/videos/seedance2_6_flash/generation)。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  在 <a href={apiKeyUrl} target="_blank">API Key 管理页面</a> 获取密钥，请求头使用 `Authorization: Bearer YOUR_API_KEY`。
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  固定填写 `seedance2_6`。
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  调用方生成的唯一任务 ID，长度为 1–64 个字符，只能包含英文字母、数字、下划线和短横线。每次提交使用新 ID，查询时沿用提交时的 ID。
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="视频生成参数">
+    <ParamField body="prompt" type="string">
+      描述主体动作、镜头运动和声音。提示词和参考素材至少提供一项。全能参考模式下可只提供音频。
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference` 可仅输入提示词，也可组合图片、视频和音频。
+      * `first_last_frame` 以第一张图片为首帧，可指定尾帧。请勿同时传入参考视频或音频。
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      全能参考模式最多传 30 张图片。首尾帧模式传 1–2 张，按首帧、尾帧排序。单张图片小于 30 MB，宽高均为 300–6000 像素。
+    </ParamField>
+
+    <ParamField body="end_image_url" type="string">
+      首尾帧模式下可单独指定尾帧，此时 `image_url` 只传首帧。
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      全能参考模式最多传 10 段 MP4 或 MOV 视频，每段 2–30 秒、最大 200 MB，总时长不超过 30 秒。请提供可读取时长的直链。
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      全能参考模式最多传 10 段 WAV 或 MP3 音频，每段 2–30 秒、最大 15 MB，总时长不超过 30 秒。
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      可选 `720p`、`1080p`、`4k`。请求 4K 时使用小写的 `4k`。
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      生成时长，填写 4–30 之间的整数，单位为秒。
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="16:9">
+      可选 `auto`、`21:9`、`16:9`、`9:16`、`4:3`、`3:4`、`1:1`。首尾帧模式自动沿用首帧比例。
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      默认生成同步音频。需要无声视频时传 `false`。
+    </ParamField>
+
+    <ParamField body="output_format" type="string" default="mp4">
+      可选 `mp4` 或 `mov`。
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## 请求示例
+
+文生视频示例只需替换 API Key 和任务 ID。使用参考素材时，请将示例地址替换为公网可直接访问的文件 URL。
+
+<RequestExample>
+  ```bash 文生视频
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6",
+      "params": {
+        "prompt": "低机位跟拍一艘蓝色纸船漂过睡莲叶，船尾漾起细小波纹，远处传来鸟鸣。",
+        "resolution": "720p",
+        "video_length": 4,
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      },
+      "out_task_id": "seedance2_6_demo_001"
+    }'
+  ```
+  ```bash 全能参考
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6",
+      "params": {
+        "type": "all_reference",
+        "prompt": "沿用参考图中的自行车和视频中的运镜节奏，跟拍骑手穿过林间小路。",
+        "image_url": [
+          "https://example.com/bike.jpg"
+        ],
+        "video_url": [
+          "https://example.com/camera.mp4"
+        ],
+        "audio_url": [
+          "https://example.com/forest.mp3"
+        ],
+        "aspect_ratio": "auto",
+        "resolution": "1080p",
+        "video_length": 8,
+        "output_format": "mov"
+      },
+      "out_task_id": "seedance2_6_refs_001"
+    }'
+  ```
+  ```bash 首尾帧
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "固定镜头，城市天际线从日落过渡到夜景，街灯依次点亮。",
+        "image_url": [
+          "https://example.com/sunset.jpg",
+          "https://example.com/night.jpg"
+        ],
+        "video_length": 6,
+        "generate_audio": false
+      },
+      "out_task_id": "seedance2_6_frames_001"
+    }'
+  ```
+  ```bash 仅音频参考
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6",
+      "params": {
+        "type": "all_reference",
+        "audio_url": [
+          "https://example.com/piano.mp3"
+        ],
+        "video_length": 8
+      },
+      "out_task_id": "seedance2_6_audio_001"
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+先检查响应体中的 `statusCode`。只有值为 `200` 才表示提交成功。HTTP 200 或 `ok: true` 仍可能包含业务错误。
+
+<ResponseField name="data.out_task_id" type="string">
+  查询任务时使用的 ID。
+</ResponseField>
+
+<ResponseField name="data.status" type="string">
+  提交成功时通常为 `pending`。
+</ResponseField>
+
+<ResponseField name="data.estimated_credits" type="number">
+  本次任务的预估积分。实际消耗以查询结果中的 `data.credits_used` 为准。
+</ResponseField>
+
+<ResponseField name="data.created_at" type="string">
+  ISO 8601 格式的任务创建时间。
+</ResponseField>
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "message": "",
+    "data": {
+      "task_id": "",
+      "status": "pending",
+      "created_at": "2026-12-21T03:00:00.000Z",
+      "out_task_id": "seedance2_6_demo_001",
+      "estimated_credits": 101.08
+    },
+    "ok": true
+  }
+  ```
+
+  ```json 400
+  {
+    "statusCode": 400,
+    "message": "out_task_id already exists",
+    "ok": true
+  }
+  ```
+</ResponseExample>
+
+## 查询视频
+
+使用与文生视频示例相同的 `out_task_id` 调用[获取任务状态](/zh/api-reference/tasks/status)。
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{"out_task_id":"seedance2_6_demo_001"}'
+```
+
+当 `data.status` 为 `pending` 或 `processing` 时，稍后再查询。为 `completed` 时从 `data.output` 读取视频结果。为 `failed` 时查看 `data.error`，停止轮询。
+
+## 参考视频如何计费
+
+未传参考视频时，按生成秒数计费。传入参考视频时，使用对应分辨率的含视频费率，每段输入视频向上取整到秒后相加，累计计入最多 30 秒。计费秒数取以下两项中的较大值。
+
+* 输入秒数加生成秒数
+* 生成秒数乘以 1.8 后向上取整
+
+例如，输入 3 秒参考视频，生成 5 秒视频，两项分别为 8 秒和 9 秒，最终按 9 秒计费。

@@ -33,90 +33,90 @@ MiniMax H3 Turbo の AIReiter におけるモデル名は `minimax_h3_turbo` で
 ## Body
 
 <ParamField body="model" type="string" required>
-  モデル名。固定で使用：
+  モデル名。以下の固定値を指定します：
 
   * `minimax_h3_turbo`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  モデルパラメータオブジェクト。
+  モデルのパラメータオブジェクト。
 
   <Expandable title="params オブジェクトのプロパティ">
     <ParamField body="prompt" type="string" required>
-      動画生成のテキスト説明。
+      生成する動画の内容を記述するテキスト。
 
-      被写体、シーン、カメラワーク、アクション、スタイル、ライティング、リズムなどを記述できます。
+      被写体、シーン、カメラワーク、動き、スタイル、照明、テンポなどを指定できます。
 
-      参照素材を使用する場合、プロンプト内で「画像1 / 動画1 / 音声1」のように順序に従ってアップロードしたコンテンツを指定できます。
+      参照素材を使用する場合は、プロンプト内で「画像1 / 動画1 / 音声1」のように、アップロードした順番に応じて素材を参照できます。
     </ParamField>
 
     <ParamField body="video_length" type="number" default="6">
-      生成する動画の長さ（秒単位）。
+      生成する動画の長さ。単位は秒です。
 
-      サポートされる整数：`6` 〜 `15`。
+      指定できる整数：`6`～`15`。
     </ParamField>
 
     <ParamField body="resolution" type="string" default="768p">
-      出力解像度。`768p` に固定されており、省略可能です。
+      出力解像度。`768p` に固定されており、省略できます。
     </ParamField>
 
     <ParamField body="supported_params" type="string" default="quality">
       生成モード。
 
-      サポートされている値：
+      指定できる値：
 
       * `fast` - 高速モード
-      * `quality` - 高画質モード（デフォルト値）
+      * `quality` - 高品質モード（デフォルト値）
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
       動画のアスペクト比。
 
-      サポートされているアスペクト比：
+      対応するアスペクト比：
 
-      * `16:9` - 横向き（デフォルト値）
-      * `9:16` - 縦向き
+      * `16:9` - 横長（デフォルト値）
+      * `9:16` - 縦長
       * `1:1` - 正方形
-      * `4:3` - 標準横向き
-      * `3:4` - 標準縦向き
+      * `4:3` - 標準の横長
+      * `3:4` - 標準の縦長
       * `21:9` - ウルトラワイド
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
-      参照画像の URL（省略可能）。最大 8 枚。
+      参照画像の URL。任意。最大8枚。
 
-      画像を指定しない場合はテキストからの動画生成となり、画像を指定した場合は被写体、スタイル、構図をガイドする参照画像として機能します。
+      画像を指定しない場合はテキストから動画を生成します。画像を指定した場合は、被写体、スタイル、構図の参考として使用します。
 
       画像の要件：
 
-      * JPEG、PNG、WEBP をサポート
-      * 1枚あたり最大 20MB
-      * URL は一般公開されている必要があります
+      * JPEG、PNG、WEBP に対応
+      * 画像1枚あたり最大20MB
+      * URL は一般公開されており、アクセス可能であること
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      参照動画の URL（省略可能）。最大 3 本。
+      参照動画の URL。任意。最大3本。
 
-      アクション、カメラワーク、リズムのガイドに使用されます。
+      動き、カメラワーク、テンポの参考として使用します。
 
       動画の要件：
 
-      * MP4、MOV をサポート
-      * 1本あたり最大 100MB
-      * すべての参照動画の合計は 15 秒以内
-      * 各動画は `video_length` と同じ長さまでしか使用されません。使用秒数（合計の長さと「本数 × `video_length`」の小さい方）が 10 秒を超えるとリクエストは拒否されます（課金されません）
-      * URL は一般公開されている必要があります
+      * MP4、MOV に対応
+      * 動画1本あたり最大100MB
+      * 参照動画の合計再生時間は15秒以内
+      * 各動画から使用するのは最大で `video_length` 秒分です。実際に使用する秒数は「合計再生時間」と「動画の本数 × `video_length`」のうち小さい方です。この値が10秒を超えるとリクエストは拒否されます（料金は発生しません）
+      * URL は一般公開されており、アクセス可能であること
     </ParamField>
 
     <ParamField body="audio_url" type="string | string[]">
-      参照音声の URL（省略可能）。最大 3 本。
+      参照音声の URL。任意。最大3件。
 
       音声の要件：
 
-      * MP3、WAV をサポート
-      * 1ファイルあたり最大 20MB
-      * 1ファイルあたりの長さは 15 秒以内
-      * URL は一般公開されている必要があります
+      * MP3、WAV に対応
+      * 音声ファイル1件あたり最大20MB
+      * 音声ファイル1件あたりの再生時間は15秒以内
+      * URL は一般公開されており、アクセス可能であること
     </ParamField>
   </Expandable>
 </ParamField>
@@ -124,7 +124,7 @@ MiniMax H3 Turbo の AIReiter におけるモデル名は `minimax_h3_turbo` で
 <ParamField body="out_task_id" type="string" required>
   リクエスト元のタスク ID。
 
-  ユーザー定義のタスク識別子（必須）。後からこの ID を使用してタスクのステータスと結果を照会できます。
+  ユーザーが指定するタスク識別子です。必須。この ID を使用して、後からタスクのステータスと結果を照会できます。
 </ParamField>
 
 ## Response

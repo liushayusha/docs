@@ -1,7 +1,7 @@
 [
   {
     "id": "__frontmatter__",
-    "hash": "5aa8b1c9",
+    "hash": "60bf3687",
     "index": 0
   },
   {
@@ -16,27 +16,32 @@
   },
   {
     "id": "section-1-body",
-    "hash": "35fef91f",
+    "hash": "c13c55f1",
     "index": 3
   },
   {
-    "id": "section-2-response",
-    "hash": "5170b993",
+    "id": "section-2-视频编辑与延长计费",
+    "hash": "5f99e549",
     "index": 4
   },
   {
-    "id": "section-3-query-task",
-    "hash": "55559a6f",
+    "id": "section-3-response",
+    "hash": "5170b993",
     "index": 5
   },
   {
-    "id": "section-4-request-examples",
-    "hash": "5da2476a",
+    "id": "section-4-query-task",
+    "hash": "548eee38",
     "index": 6
   },
   {
-    "id": "section-5-mode-rules",
-    "hash": "235c40e4",
+    "id": "section-5-request-examples",
+    "hash": "eb96f774",
     "index": 7
+  },
+  {
+    "id": "section-6-模式规则",
+    "hash": "e5418e3e",
+    "index": 8
   }
 ]

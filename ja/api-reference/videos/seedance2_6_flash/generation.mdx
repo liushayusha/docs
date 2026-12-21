@@ -1,0 +1,212 @@
+---
+title: 'Seedance 2.6 Flash 動画生成'
+description: 'テキスト、開始・終了フレーム、またはさまざまな参照素材を使って4–30秒の動画を生成します。720pと1080pに対応し、映像に同期した音声も生成できます。'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+`seedance2_6_flash` を使用して非同期の動画生成タスクを送信します。4Kで出力するには、[Seedance 2.6](/en/api-reference/videos/seedance2_6/generation) を使用してください。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  <a href={apiKeyUrl} target="_blank">APIキー管理ページ</a>でAPIキーを取得し、リクエストヘッダーに `Authorization: Bearer YOUR_API_KEY` を設定します。
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  `seedance2_6_flash`を指定してください。
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  呼び出し元が生成する一意のタスクIDです。長さは1–64文字で、英字、数字、アンダースコア、ハイフンのみ使用できます。送信するたびに新しいIDを使用し、照会時には送信時と同じIDを使用してください。
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="動画生成パラメータ">
+    <ParamField body="prompt" type="string" required>
+      被写体の動き、カメラワーク、音を記述します。すべてのモードでプロンプトが必須です。
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference`では、プロンプトだけを入力することも、画像、動画、音声を組み合わせることもできます。
+      * `first_last_frame`では、1枚目の画像を開始フレームとして使用し、終了フレームを指定することもできます。参照用の動画や音声は同時に指定しないでください。
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      全参照モードでは画像を最大10枚指定できます。開始・終了フレームモードでは、開始フレーム、終了フレームの順に1–2枚を指定します。各画像は30 MB未満で、幅と高さはそれぞれ300–6000ピクセルです。
+    </ParamField>
+
+    <ParamField body="end_image_url" type="string">
+      開始・終了フレームモードでは、終了フレームを個別に指定できます。その場合、`image_url`には開始フレームのみを指定してください。
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      全参照モードでは、MP4またはMOVの動画を最大5本指定できます。各動画は2–30秒、最大200 MBで、合計の長さは30秒以内です。動画の長さを取得できる直接リンクを指定してください。
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      全参照モードでは、WAVまたはMP3の音声を最大5本指定できます。各音声は2–30秒、最大15 MBで、合計の長さは30秒以内です。
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      `720p`または`1080p`を指定できます。Flashは4Kに対応していません。
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      生成する動画の長さを秒単位で指定します。4–30の整数を入力してください。
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="16:9">
+      `auto`、`21:9`、`16:9`、`9:16`、`4:3`、`3:4`、`1:1`を指定できます。開始・終了フレームモードでは、開始フレームのアスペクト比が自動的に適用されます。
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      デフォルトでは、動画に同期した音声が生成されます。無音の動画が必要な場合は`false`を指定してください。
+    </ParamField>
+
+    <ParamField body="output_format" type="string" default="mp4">
+      `mp4`または`mov`を指定できます。
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## 请求示例
+
+テキストから動画を生成する例では、API KeyとタスクIDを置き換えるだけで実行できます。参照素材を使用する場合は、サンプルのURLをインターネットから直接アクセスできるファイルのURLに置き換えてください。
+
+<RequestExample>
+  ```bash テキストから動画を生成
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6_flash",
+      "params": {
+        "prompt": "カメラが水面から素早く上昇し、一羽のカワセミが葦の上をかすめる。羽ばたきの音が響き、水滴が逆光にきらめく。",
+        "resolution": "720p",
+        "video_length": 4,
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      },
+      "out_task_id": "seedance2_6_flash_demo_001"
+    }'
+  ```
+  ```bash マルチモーダル参照
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6_flash",
+      "params": {
+        "type": "all_reference",
+        "prompt": "参照画像の自転車と参照動画のカメラワークのテンポを再現し、林の中の小道を走り抜けるライダーを追いかけながら撮影する。",
+        "image_url": [
+          "https://example.com/bike.jpg"
+        ],
+        "video_url": [
+          "https://example.com/camera.mp4"
+        ],
+        "audio_url": [
+          "https://example.com/forest.mp3"
+        ],
+        "aspect_ratio": "auto",
+        "resolution": "1080p",
+        "video_length": 8,
+        "output_format": "mov"
+      },
+      "out_task_id": "seedance2_6_flash_refs_001"
+    }'
+  ```
+  ```bash 開始・終了フレーム
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "seedance2_6_flash",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "カメラは固定。街のスカイラインが夕景から夜景へと移り変わり、街灯が一つずつ点灯する。",
+        "image_url": [
+          "https://example.com/sunset.jpg",
+          "https://example.com/night.jpg"
+        ],
+        "video_length": 6,
+        "generate_audio": false
+      },
+      "out_task_id": "seedance2_6_flash_frames_001"
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+まず、レスポンスボディの `statusCode` を確認してください。値が `200` の場合にのみ、送信が成功したことを示します。HTTP 200 や `ok: true` が返されても、業務ロジック上のエラーが含まれている場合があります。
+
+<ResponseField name="data.out_task_id" type="string">
+  タスクの照会に使用する ID。
+</ResponseField>
+
+<ResponseField name="data.status" type="string">
+  送信に成功した場合、通常は `pending` になります。
+</ResponseField>
+
+<ResponseField name="data.estimated_credits" type="number">
+  このタスクで消費されるクレジットの見積もり。実際の消費量は、照会結果の `data.credits_used` を参照してください。
+</ResponseField>
+
+<ResponseField name="data.created_at" type="string">
+  ISO 8601 形式のタスク作成日時。
+</ResponseField>
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "message": "",
+    "data": {
+      "task_id": "",
+      "status": "pending",
+      "created_at": "2026-12-21T03:00:00.000Z",
+      "out_task_id": "seedance2_6_flash_demo_001",
+      "estimated_credits": 40.44
+    },
+    "ok": true
+  }
+  ```
+
+  ```json 400
+  {
+    "statusCode": 400,
+    "message": "out_task_id はすでに存在します",
+    "ok": true
+  }
+  ```
+</ResponseExample>
+
+## 查询视频
+
+テキストから動画を生成する例と同じ `out_task_id` を使用して、[タスクのステータスを取得](/en/api-reference/tasks/status)を呼び出します。
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{"out_task_id":"seedance2_6_flash_demo_001"}'
+```
+
+`data.status` が `pending` または `processing` の場合は、しばらく待ってから再度問い合わせます。`completed` の場合は、`data.output` から生成された動画を取得します。`failed` の場合は、`data.error` を確認し、ポーリングを停止します。
+
+## 参考视频如何计费
+
+参照動画を指定しない場合は、生成秒数に基づいて課金されます。参照動画を指定した場合は、該当する解像度の参照動画ありの料金が適用されます。各入力動画の長さを秒単位で切り上げてから合計し、最大30秒まで算入します。課金対象となる秒数は、次の2つのうち大きい方です。
+
+* 入力秒数と生成秒数の合計
+* 生成秒数に1.8を掛け、秒単位で切り上げた値
+
+たとえば、3秒の参照動画を入力して5秒の動画を生成する場合、それぞれ8秒と9秒になるため、9秒分が課金されます。

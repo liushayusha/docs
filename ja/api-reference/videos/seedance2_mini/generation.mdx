@@ -30,73 +30,73 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <ParamField body="model" type="string" required>
   モデル名
 
-  固定値 `seedance2_mini`
+  `seedance2_mini` に固定
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  モデルパラメータオブジェクト
+  モデルパラメータのオブジェクト
 
   <Expandable title="params オブジェクトのプロパティ">
     <ParamField body="prompt" type="string" required>
-      動画生成のテキスト説明、必須
+      動画生成用のテキスト説明。空にすることはできません
     </ParamField>
 
     <ParamField body="type" type="string" required>
-      参照モード、画像／動画パラメータの使用方法を決定します
+      参照モード。画像・動画パラメータの使用方法を指定します
 
-      * `all_reference` — インテリジェント参照モード：`image_url` はキャラクター/スタイル参照画像（最大 9 枚）、`video_url` は参照動画（最大 3 つ）として使用、`audio_url` は参照音声（最大 3 つ）として使用
-      * `first_last_frame` — 最初と最後のフレームモード：`image_url` は最初のフレーム（1 枚のみ）、`end_image_url` が最後のフレーム、`video_url`、`audio_url` はサポートしません
+      * `all_reference` — スマート参照モード：`image_url` をキャラクターやスタイルの参照画像（最大9枚）、`video_url` を参照動画（最大3本）、`audio_url` を参照音声（最大3本）として使用します
+      * `first_last_frame` — 開始・終了フレームモード：`image_url` を開始フレーム（1枚のみ）、`end_image_url` を終了フレームとして使用します。`video_url`、`audio_url` には対応していません
 
-      必須、選択可能な値：`all_reference`、`first_last_frame`
+      必須。指定可能な値：`all_reference`、`first_last_frame`
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
       参照画像の URL
 
-      * `all_reference` モード：最大 9 枚、1枚あたり最大 30MB、最小辺長 300px
-      * `first_last_frame` モード：1 枚のみ（最初のフレーム）、最大 10MB、最小辺長 300px
+      * `all_reference` モード：最大9枚、1枚あたり最大30MB、短辺は300px以上
+      * `first_last_frame` モード：1枚のみ（開始フレーム）、最大10MB、短辺は300px以上
     </ParamField>
 
     <ParamField body="video_url" type="string[]">
       参照動画の URL
 
-      `all_reference` モードのみサポート。最大 3 つまで；対応フォーマットは `mp4`、`mov`；単一動画の長さは 2〜15 秒、すべての参照動画の合計長は 15 秒以内；単一動画サイズは 200MB 以下；フレームレート 24〜60 FPS；解像度は `480p`、`720p` をサポート；アスペクト比 0.4〜2.5；幅・高さの範囲は 300〜6000px；総ピクセル数は 407696〜8295044 の範囲
+      `all_reference` モードでのみ使用できます。最大3本。対応形式は `mp4`、`mov`。各動画の長さは2-15秒で、参照動画の合計は15秒以下。1本あたり200MB以下。フレームレートは24-60 FPS。対応解像度は `480p`、`720p`。アスペクト比は0.4-2.5。幅と高さはそれぞれ300-6000px。総画素数は407696-8295044の範囲内である必要があります
 
-      <Warning>`all_reference` モードのみ有効、`type` が `first_last_frame` の場合はこのパラメータを送信しないでください</Warning>
+      <Warning>`all_reference` モードでのみ有効です。`type` が `first_last_frame` の場合は、このパラメータを送信しないでください</Warning>
     </ParamField>
 
     <ParamField body="audio_url" type="string[]">
       参照音声の URL
 
-      `all_reference` モードのみサポート。最大 3 つまで；対応フォーマットは `WAV`、`MP3`；単一音声の長さは 2〜15 秒、すべての参照音声の合計長は 15 秒以内；単一音声サイズは 15MB 以下
+      `all_reference` モードでのみ使用できます。最大3本。対応形式は `WAV`、`MP3`。各音声の長さは2-15秒で、参照音声の合計は15秒以下。1本あたり15MB以下
 
-      <Warning>音声のみでの送信はできません。音声と同時に参照画像（`image_url`）1 枚以上、または参照動画（`video_url`）1 つ以上を指定してください。`type` が `first_last_frame` の場合はこのパラメータを送信しないでください</Warning>
+      <Warning>音声のみを送信することはできません。参照画像（`image_url`）を1枚以上、または参照動画（`video_url`）を1本以上、音声と一緒に指定してください。`type` が `first_last_frame` の場合は、このパラメータを送信しないでください</Warning>
     </ParamField>
 
     <ParamField body="end_image_url" type="string">
-      最終フレーム画像の URL
+      終了フレーム画像の URL
 
-      最大 10MB
+      最大10MB
 
-      <Note>`first_last_frame` モードのみ有効</Note>
+      <Note>`first_last_frame` モードでのみ有効です</Note>
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
       動画のアスペクト比
 
-      サポートされているアスペクト比：
-      * `16:9` - 横向き（デフォルト）
-      * `9:16` - 縦向き
+      対応するアスペクト比：
+      * `16:9` - 横長（デフォルト）
+      * `9:16` - 縦長
       * `1:1` - 正方形
       * `4:3` - 標準
-      * `3:4` - 縦向き標準
+      * `3:4` - 縦長の標準比率
       * `21:9` - ウルトラワイド
     </ParamField>
 
     <ParamField body="resolution" type="string" default="720p">
       動画の解像度
 
-      サポートされている解像度：
+      対応する解像度：
       * `480p`
       * `720p`（デフォルト）
     </ParamField>
@@ -104,32 +104,32 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     <ParamField body="video_length" type="string" default="5">
       動画の長さ（秒）
 
-      対応時間範囲：4〜15 秒、デフォルトは 5 秒
+      指定可能な範囲：4～15秒、デフォルトは5秒
     </ParamField>
 
     <ParamField body="generate_audio" type="boolean" default="true">
-      音声を生成するかどうか、デフォルトは `true`
+      音声を生成するかどうかを指定します。デフォルトは `true`
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  発信者タスクID
+  リクエスト元のタスクID
 
-  ユーザー定義のタスク識別子、必須
+  ユーザーが指定するタスク識別子。必須
 </ParamField>
 
 ## Response
 
 <ResponseField name="out_task_id" type="string">
-  発注者のタスクIDで、結果の照会に使用可能
+  リクエスト元のタスクID。結果の照会に使用できます。
 </ResponseField>
 <ResponseField name="status" type="string">
-  初期状態で、固定値は`"pending"`
+  初期ステータス。`"pending"` に固定されています。
 </ResponseField>
 
 <ResponseField name="estimated_credits" type="number">
-  推定消費クレジット
+  消費クレジットの見積もり
 </ResponseField>
 
 <ResponseField name="created_at" type="string">
@@ -137,7 +137,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 </ResponseField>
 
 <RequestExample>
-  ```bash cURL（all_referenceモード）
+  ```bash cURL（all_reference モード）
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -145,7 +145,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     --data '{
       "model": "seedance2_mini",
       "params": {
-        "prompt": "スタジオで踊っている一人の人",
+        "prompt": "スタジオで一人の人物が踊る",
         "type": "all_reference",
         "image_url": ["https://example.com/character.jpg"],
         "video_url": ["https://example.com/dance.mp4"],
@@ -159,7 +159,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     }'
   ```
 
-  ```bash cURL（first_last_frameモード）
+  ```bash cURL（first_last_frame モード）
   curl --request POST \
     --url https://aireiter.com/api/openapi/submit \
     --header 'Authorization: Bearer <token>' \
@@ -167,7 +167,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
     --data '{
       "model": "seedance2_mini",
       "params": {
-        "prompt": "日の出から日の入りへの遷移",
+        "prompt": "日の出から日没へと移り変わる",
         "type": "first_last_frame",
         "image_url": ["https://example.com/start.jpg"],
         "end_image_url": "https://example.com/end.jpg",
@@ -187,7 +187,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   payload = {
       "model": "seedance2_mini",
       "params": {
-          "prompt": "スタジオで踊っている一人の人",
+          "prompt": "スタジオで一人の人物が踊る",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
           "audio_url": ["https://example.com/music-reference.mp3"],
@@ -215,7 +215,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   const payload = {
     model: "seedance2_mini",
     params: {
-      prompt: "スタジオで踊っている一人の人",
+      prompt: "スタジオで一人の人物が踊る",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
       audio_url: ["https://example.com/music-reference.mp3"],
@@ -239,7 +239,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   })
     .then(response => response.json())
     .then(data => console.log(data))
-    .catch(error => console.error('Error:', error));
+    .catch(error => console.error('エラー:', error));
   ```
 
   ```go Go
@@ -259,7 +259,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       payload := map[string]interface{}{
           "model": "seedance2_mini",
           "params": map[string]interface{}{
-              "prompt":         "スタジオで踊っている一人の人",
+              "prompt":         "スタジオで一人の人物が踊る",
               "type":           "all_reference",
               "image_url":      []string{"https://example.com/character.jpg"},
               "audio_url":      []string{"https://example.com/music-reference.mp3"},
@@ -306,7 +306,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
               conn.setRequestProperty("Content-Type", "application/json");
               conn.setDoOutput(true);
 
-              String jsonPayload = "{\"model\":\"seedance2_mini\",\"params\":{\"prompt\":\"スタジオで踊っている一人の人\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+              String jsonPayload = "{\"model\":\"seedance2_mini\",\"params\":{\"prompt\":\"スタジオで一人の人物が踊る\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
               OutputStream os = conn.getOutputStream();
               os.write(jsonPayload.getBytes());
@@ -336,7 +336,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   $payload = array(
       "model" => "seedance2_mini",
       "params" => array(
-          "prompt" => "スタジオで踊っている一人の人",
+          "prompt" => "スタジオでひとりの人物が踊っている",
           "type" => "all_reference",
           "image_url" => array("https://example.com/character.jpg"),
           "audio_url" => array("https://example.com/music-reference.mp3"),
@@ -374,7 +374,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   payload = {
     model: "seedance2_mini",
     params: {
-      prompt: "スタジオで踊っている一人の人",
+      prompt: "スタジオでひとりの人物が踊っている",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg"],
       audio_url: ["https://example.com/music-reference.mp3"],
@@ -409,7 +409,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   let payload: [String: Any] = [
       "model": "seedance2_mini",
       "params": [
-          "prompt": "スタジオで踊っている一人の人",
+          "prompt": "スタジオでひとりの人物が踊っている",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg"],
           "audio_url": ["https://example.com/music-reference.mp3"],
@@ -442,7 +442,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
       static async Task Main(string[] args)
       {
           var url = "https://aireiter.com/api/openapi/submit";
-          var payload = "{\"model\":\"seedance2_mini\",\"params\":{\"prompt\":\"スタジオで踊っている一人の人\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
+          var payload = "{\"model\":\"seedance2_mini\",\"params\":{\"prompt\":\"スタジオでひとりの人物が踊っている\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"video_length\":\"5\",\"generate_audio\":true},\"out_task_id\":\"my_task_123456\"}";
 
           using (var client = new HttpClient())
           {
@@ -490,7 +490,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 433,
-      "message": "アカウント残高不足。チャージ後に再試行してください"
+      "message": "アカウントの残高が不足しています。チャージしてからもう一度お試しください"
     }
   }
   ```
@@ -499,7 +499,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
   {
     "error": {
       "code": 500,
-      "message": "サーバー内部エラー。しばらくしてから再度お試しください"
+      "message": "サーバー内部エラーが発生しました。しばらくしてからもう一度お試しください"
     }
   }
   ```

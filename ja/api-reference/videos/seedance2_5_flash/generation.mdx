@@ -1,8 +1,8 @@
 ---
 title: 'Seedance 2.5 Flash 動画生成'
 description: |
-  - フル参照、開始・終了フレーム、動画編集、動画延長の4つのモードに対応します。
-  - 480p または 720p の MP4・MOV 動画を出力できます。音声の同期生成にも対応しています。
+  - 全参照、開始・終了フレーム、動画編集、動画延長の4種類のモードに対応しています。
+  - 480pと720pに対応し、動画と同期した音声を生成して、MP4またはMOVファイルとして出力できます。
 api: 'POST https://aireiter.com/api/openapi/submit'
 ---
 import { apiKeyUrl } from '/snippets/_variables.mdx';
@@ -11,7 +11,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` です。これはSeedance 2.5の高速版であり、生成がより速く、参照素材の上限が少なくなっており、パラメータ構造は `seedance2_5` と同じです。
 </Note>
 
-## Seedance 2.5 との違い
+## 与 Seedance 2.5 的差异
 
 | 項目 | `seedance2_5` | `seedance2_5_flash` |
 | --- | --- | --- |
@@ -35,67 +35,67 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
 ## Body
 
 <ParamField body="model" type="string" required>
-  モデル名。以下の固定値を使用します：
+  モデル名。以下の固定値を指定します：
 
   * `seedance2_5_flash`
 </ParamField>
 
 <ParamField body="params" type="object" required>
-  モデルパラメータオブジェクト。
+  モデルのパラメータオブジェクト。
 
   <Expandable title="params オブジェクトのプロパティ">
     <ParamField body="prompt" type="string" required>
-      動画生成のためのテキスト説明。
+      生成する動画の内容を記述するテキスト。
 
-      被写体、シーン、動作、カメラワーク、ビジュアルスタイル、セリフ、および環境音を記述することをお勧めします。
+      被写体、シーン、動作、カメラの動き、映像スタイル、セリフ、環境音を記述することを推奨します。
     </ParamField>
 
     <ParamField body="type" type="string" default="all_reference">
       リクエストごとにモードを1つ選択します。
 
-      * `all_reference` - 全参照モード。参照画像、参照動画、および参照音声を使用できます
-      * `first_last_frame` - 開始・終了フレームモード。開始フレーム画像とオプションの終了フレーム画像を使用します
-      * `edit` - 元動画のアスペクト比を維持して編集します。出力の長さは元動画に応じて決まり、若干前後する場合があります。
-      * `extend` - 元の動画の続きを生成します。追加した部分のみを返します。
+      * `all_reference` - 全参照モード。参照画像、参照動画、参照音声を使用できます。
+      * `first_last_frame` - 開始・終了フレームモード。開始フレームの画像と、オプションで終了フレームの画像を使用します。
+      * `edit` - 元の動画を編集し、アスペクト比を維持します。出力の長さは元の動画に基づきますが、若干異なる場合があります。
+      * `extend` - 動画を延長します。元の動画のアスペクト比を維持し、追加された部分のみを返します。
     </ParamField>
 
     <ParamField body="image_url" type="string | string[]">
-      参照画像の URL。
+      参照画像のURL。
 
-      * `all_reference` モード：最大 10 枚の画像、1 枚あたり最大 30MB、画像の最小辺 300px
-      * `first_last_frame` モード：1〜2 枚の画像（順番に開始フレームと終了フレームとして使用）、1 枚あたり最大 10MB
+      * `all_reference` モード：最大10枚。1枚あたり最大30MB。画像の短辺は300px以上。
+      * `first_last_frame` モード：1-2枚の画像を指定順に開始フレームと終了フレームとして使用します。1枚あたり最大10MB。
 
-      URL はパブリックネットワークから直接アクセス可能である必要があります。
+      URLにはインターネットから直接アクセスできる必要があります。
     </ParamField>
 
     <ParamField body="video_url" type="string | string[]">
-      再生時間のメタデータを読み取れる、一般公開された MP4 または MOV ファイルを指定してください。
+      インターネットから直接アクセスでき、再生時間を取得できるMP4またはMOVファイルを使用してください。
 
-      * `all_reference` - 各2〜30秒の参照動画を最大5本、合計30秒以内で指定できます。
-      * `edit` - 4〜30秒の元動画を1本指定してください。
-      * `extend` - 2〜30秒の元動画を1本指定してください。
+      * `all_reference` - 参照動画は最大5本。1本あたり2–30秒で、合計30秒以内です。
+      * `edit` - 4–30秒の元動画を1本指定する必要があります。
+      * `extend` - 2–30秒の元動画を1本指定する必要があります。
 
       動画の要件：
 
-      * 単一動画は最大 200MB
-      * フレームレートは 24〜60 FPS
-      * アスペクト比の範囲は 0.4〜2.5
-      * 幅と高さの範囲は 300〜6000px
-      * 総ピクセル数の範囲は 409600〜927408
+      * 動画1本あたり最大200MB
+      * フレームレートは24-60 FPS
+      * アスペクト比は0.4-2.5
+      * 幅と高さはそれぞれ300-6000px
+      * 総ピクセル数は409600-927408
 
-      <Warning>`first_last_frame` モードではこのパラメータを渡さないでください。</Warning>
+      <Warning>`first_last_frame` モードでは、このパラメータを指定しないでください。</Warning>
     </ParamField>
 
     <ParamField body="audio_url" type="string | string[]">
-      参照音声の URL。`all_reference` モードでのみ有効で、最大 5 個の音声に対応しています。
+      参照音声のURL。`all_reference` モードでのみ有効で、最大5件の音声を指定できます。
 
       音声の要件：
 
-      * 単一音声の長さは 2〜30 秒、参照音声の合計時間は 30 秒以内
-      * WAV、MP3 に対応
-      * 単一音声は最大 15MB
+      * 音声1件あたり2-30秒。参照音声の合計は30秒以内。
+      * WAV、MP3に対応
+      * 音声1件あたり最大15MB
 
-      <Warning>`first_last_frame` モードではこのパラメータを渡さないでください。</Warning>
+      <Warning>`first_last_frame` モードでは、このパラメータを指定しないでください。</Warning>
     </ParamField>
 
     <ParamField body="resolution" type="string" default="720p">
@@ -104,49 +104,60 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
       * `480p`
       * `720p` - デフォルト値
 
-      1080p、4K には対応していません。
+      1080p、4Kには対応していません。
     </ParamField>
 
     <ParamField body="video_length" type="integer" default="5">
-      4〜30秒の整数で指定します。既定値は5秒です。`extend` では追加する部分の長さのみを指定します。`edit` では省略してください。
+      動画の長さを4–30秒の範囲で整数で指定します。デフォルトは5秒です。`extend` では追加部分の長さのみを指定してください。`edit` ではこのフィールドを指定しないでください。
     </ParamField>
 
     <ParamField body="aspect_ratio" type="string" default="16:9">
-      `edit` と `extend` では元動画のアスペクト比を使用するため、`aspect_ratio` は省略してください。
+      `edit` と `extend` では元の動画のアスペクト比を維持するため、`aspect_ratio` を指定しないでください。
 
       動画のアスペクト比：
 
       * `21:9` - ウルトラワイド
-      * `16:9` - 横向き、デフォルト値
-      * `9:16` - 縦向き
-      * `4:3` - 標準横向き
-      * `3:4` - 標準縦向き
+      * `16:9` - 横長、デフォルト値
+      * `9:16` - 縦長
+      * `4:3` - 標準の横長
+      * `3:4` - 標準の縦長
       * `1:1` - 正方形
 
-      `first_last_frame` モードではアスペクト比は開始フレーム画像に従うため、このパラメータは無効になります。
+      `first_last_frame` モードでは、開始フレームの画像のアスペクト比が使われるため、このパラメータは適用されません。
     </ParamField>
 
     <ParamField body="generate_audio" type="boolean" default="true">
-      動画と同期した AI 音声を生成するかどうか。
+      動画に同期したAI音声を生成するかどうかを指定します。
 
       * `true` - 音声を生成する、デフォルト値
       * `false` - 音声を生成しない
     </ParamField>
 
     <ParamField body="output_format" type="string" default="mp4">
-      出力動画のフォーマット：
+      出力動画の形式：
 
-      * `mp4` - 汎用フォーマット。ファイルサイズが比較的小さく、デフォルト値です
-      * `mov` - 高色精度フォーマット（yuv444p）。編集での拡張や結合に適しています
+      * `mp4` - 汎用形式。ファイルサイズが比較的小さく、デフォルト値です。
+      * `mov` - 色の精度が高い形式（yuv444p）。後工程での動画の延長や結合に適しています。
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="out_task_id" type="string" required>
-  リクエスト元のタスク ID。
+  呼び出し元が指定するタスクID。
 
-  呼び出し元が生成し、一意性を保証する必要があります。英数字、アンダースコア（_）、ハイフン（-）に対応しており、長さは 1〜64 文字です。後続の処理でこの ID を使用してタスクのステータスと結果を照会します。
+  呼び出し元で生成し、一意性を保証してください。英字、数字、アンダースコア、ハイフンを使用でき、長さは1-64文字です。このIDは、後でタスクのステータスと結果を取得する際に使用します。
 </ParamField>
+
+## 视频编辑与延长计费
+
+システムは元の動画の長さを秒単位で切り上げます。どちらのモードも、選択した解像度の動画入力ありの単価で課金されます。例えば、720pで1秒あたり8.64クレジットの場合、4.2秒の元動画は5秒として計算されます。
+
+| `type` | 課金対象の秒数 | 料金例（クレジット） |
+| --- | --- | --- |
+| `edit` | 切り上げ後の元動画の長さ × 2 | 5 × 2 × 8.64 = 86.4 |
+| `extend` | 切り上げ後の元動画の長さ + `video_length` | (5 + 10) × 8.64 = 129.6 |
+
+送信後は `data.estimated_credits` で見積もりクレジット数を、タスク完了後はクエリ結果の `data.credits_used` で実際に消費したクレジット数を確認できます。
 
 ## 動画編集と延長の料金
 
@@ -159,29 +170,11 @@ AIReiterにおけるSeedance 2.5 Flashのモデル名は `seedance2_5_flash` で
 
 送信時の `data.estimated_credits` で見積もりを、タスク完了後の `data.credits_used` で実際の使用量を確認できます。
 
-## Response
-
-<ResponseField name="out_task_id" type="string">
-  リクエスト元のタスク ID。結果の照会に使用できます。
-</ResponseField>
-
-<ResponseField name="status" type="string">
-  初期ステータス。通常は `"pending"` です。
-</ResponseField>
-
-<ResponseField name="estimated_credits" type="number">
-  推定消費クレジット。
-</ResponseField>
-
-<ResponseField name="created_at" type="string">
-  作成日時（ISO 8601 形式）。
-</ResponseField>
-
 ## Query Task
 
-レスポンス本文の `statusCode` を確認してください。HTTP ステータスが 200 で `ok` が `true` でも、`statusCode` が 400 の場合は送信に失敗しています。
+まず、レスポンスボディの `statusCode` を確認してください。HTTPステータスが200で、`ok` が `true` であっても、`statusCode` が400の場合は送信に失敗しています。
 
-Seedance 2.5 Flashは非同期処理を採用しています。送信が成功したら、同じ `out_task_id` を使用してタスクをクエリします：
+Seedance 2.5 Flash は非同期で処理されます。送信に成功したら、同じ `out_task_id` を使用してタスクの状態を照会してください：
 
 ```bash
 curl --request POST \
@@ -193,11 +186,11 @@ curl --request POST \
   }'
 ```
 
-タスクが完了すると、レスポンスの `output` 配列に生成された動画のURLが含まれます。完全なフィールドについては、[タスクステータスの取得](/ja/api-reference/tasks/status)を参照してください。
+タスクが完了すると、レスポンスの `output` 配列に生成された動画のURLが含まれます。すべてのフィールドについては、[タスクの状態を取得](/en/api-reference/tasks/status)を参照してください。
 
 ## Request Examples
 
-サンプルの URL は公開 URL に置き換え、リクエストごとに一意の `out_task_id` を指定してください。
+例に記載されているURLをインターネットからアクセス可能なURLに置き換え、リクエストごとに一意の `out_task_id` を設定してください。
 
 <RequestExample>
   ```bash cURL（全参照モード）
@@ -208,7 +201,7 @@ curl --request POST \
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "シネマティックな製品ショートフィルム。人物と製品の外観を一貫させ、カメラが滑らかに回り込み、自然な環境音を合わせる",
+        "prompt": "映画風の短い商品紹介映像。人物と商品の外観を一貫させ、カメラを滑らかに回り込ませ、自然な環境音を合わせる",
         "type": "all_reference",
         "image_url": [
           "https://example.com/character.jpg",
@@ -234,7 +227,7 @@ curl --request POST \
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "早朝の都市のスカイラインから夜の夜景へと自然に移り変わり、ゆっくりとズームインするカメラ",
+        "prompt": "早朝の街のスカイラインから明かりがともる夜景へ自然に移り変わり、カメラはゆっくりと前進する",
         "type": "first_last_frame",
         "image_url": [
           "https://example.com/first-frame.jpg",
@@ -257,7 +250,7 @@ curl --request POST \
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "白い紙の船を赤くしてください。カメラの動きと水面の波紋はそのままにしてください。",
+        "prompt": "白い紙の船を赤くし、元のカメラの動きと水面の波紋はそのまま残す。",
         "type": "edit",
         "video_url": ["https://example.com/paper-boat.mp4"],
         "resolution": "720p"
@@ -274,7 +267,7 @@ curl --request POST \
     --data '{
       "model": "seedance2_5_flash",
       "params": {
-        "prompt": "紙の船が小さな木の橋の下を流れていくところまで映像を延長してください。光とカメラの角度は変えないでください。",
+        "prompt": "今のショットを続け、紙の船が流れに乗って小さな木の橋の下をくぐるようにする。光の加減とカメラの角度はそのまま保つ。",
         "type": "extend",
         "video_url": ["https://example.com/paper-boat.mp4"],
         "resolution": "720p",
@@ -292,7 +285,7 @@ curl --request POST \
   payload = {
       "model": "seedance2_5_flash",
       "params": {
-          "prompt": "シネマティックな製品ショートフィルム。人物と製品の外観を一貫させ、カメラが滑らかに回り込み、自然な環境音を合わせる",
+          "prompt": "映画風の短い商品紹介映像。人物と商品の外観を一貫させ、カメラを滑らかに回り込ませ、自然な環境音を合わせる",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url": ["https://example.com/motion-reference.mp4"],
@@ -322,7 +315,7 @@ curl --request POST \
   const payload = {
     model: "seedance2_5_flash",
     params: {
-      prompt: "シネマティックな製品ショートフィルム。人物と製品の外観を一貫させ、カメラが滑らかに回り込み、自然な環境音を合わせる",
+      prompt: "映画風の短い商品紹介映像。人物と商品の外観を一貫させ、カメラを滑らかに回り込ませ、自然な環境音を合わせる",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg", "https://example.com/product.jpg"],
       video_url: ["https://example.com/motion-reference.mp4"],
@@ -348,7 +341,7 @@ curl --request POST \
   })
     .then(response => response.json())
     .then(data => console.log(data))
-    .catch(error => console.error('Error:', error));
+    .catch(error => console.error('エラー:', error));
   ```
 
   ```go Go
@@ -368,7 +361,7 @@ curl --request POST \
       payload := map[string]interface{}{
           "model": "seedance2_5_flash",
           "params": map[string]interface{}{
-              "prompt": "シネマティックな製品ショートフィルム。人物と製品の外観を一貫させ、カメラが滑らかに回り込み、自然な環境音を合わせる",
+              "prompt": "映画風の短い商品紹介映像。人物と商品の外観を一貫させ、カメラを滑らかに回り込ませ、自然な環境音を合わせる",
               "type": "all_reference",
               "image_url": []interface{}{
                   "https://example.com/character.jpg",
@@ -421,7 +414,7 @@ curl --request POST \
               {
                 "model": "seedance2_5_flash",
                 "params": {
-                  "prompt": "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに周囲を回り込み、自然な環境音を合わせる",
+                  "prompt": "映画のような商品紹介ショート動画。人物と商品の見た目を一貫させ、カメラを被写体の周囲で滑らかに回り込ませ、自然な環境音を合わせる。",
                   "type": "all_reference",
                   "image_url": [
                     "https://example.com/character.jpg",
@@ -467,7 +460,7 @@ curl --request POST \
   $payload = [
       "model" => "seedance2_5_flash",
       "params" => [
-          "prompt" => "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに周囲を回り込み、自然な環境音を合わせる",
+          "prompt" => "映画のような商品紹介ショート動画。人物と商品の見た目を一貫させ、カメラを被写体の周囲で滑らかに回り込ませ、自然な環境音を合わせる。",
           "type" => "all_reference",
           "image_url" => ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url" => ["https://example.com/motion-reference.mp4"],
@@ -507,7 +500,7 @@ curl --request POST \
   payload = {
     model: "seedance2_5_flash",
     params: {
-      prompt: "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに周囲を回り込み、自然な環境音を合わせる",
+      prompt: "映画のような商品紹介ショート動画。人物と商品の見た目を一貫させ、カメラを被写体の周囲で滑らかに回り込ませ、自然な環境音を合わせる。",
       type: "all_reference",
       image_url: ["https://example.com/character.jpg", "https://example.com/product.jpg"],
       video_url: ["https://example.com/motion-reference.mp4"],
@@ -540,7 +533,7 @@ curl --request POST \
   let payload: [String: Any] = [
       "model": "seedance2_5_flash",
       "params": [
-          "prompt": "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに周囲を回り込み、自然な環境音を合わせる",
+          "prompt": "映画のような商品紹介ショート動画。人物と商品の見た目を一貫させ、カメラを被写体の周囲で滑らかに回り込ませ、自然な環境音を合わせる。",
           "type": "all_reference",
           "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
           "video_url": ["https://example.com/motion-reference.mp4"],
@@ -562,7 +555,7 @@ curl --request POST \
 
   let task = URLSession.shared.dataTask(with: request) { data, response, error in
       if let error = error {
-          print("Error: \(error)")
+          print("エラー: \(error)")
           return
       }
 
@@ -590,7 +583,7 @@ curl --request POST \
                 {
                     ""model"": ""seedance2_5_flash"",
                     ""params"": {
-                        ""prompt"": ""シネマティックな製品ショートフィルム、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる"",
+                        ""prompt"": ""映画のような雰囲気の商品紹介ショート動画。人物と商品の外見を一貫して保ち、カメラを被写体の周囲で滑らかに動かし、自然な環境音を添える"",
                         ""type"": ""all_reference"",
                         ""image_url"": [
                             ""https://example.com/character.jpg"",
@@ -636,7 +629,7 @@ curl --request POST \
 
       if(curl) {
           const char *url = "https://aireiter.com/api/openapi/submit";
-          const char *payload = "{\"model\":\"seedance2_5_flash\",\"params\":{\"prompt\":\"シネマティックな製品ショートフィルム、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\",\"https://example.com/product.jpg\"],\"video_url\":[\"https://example.com/motion-reference.mp4\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"resolution\":\"720p\",\"video_length\":8,\"aspect_ratio\":\"16:9\",\"generate_audio\":true,\"output_format\":\"mov\"},\"out_task_id\":\"seedance2_5_flash_reference_123456\"}";
+          const char *payload = "{\"model\":\"seedance2_5_flash\",\"params\":{\"prompt\":\"映画のような雰囲気の商品紹介ショート動画。人物と商品の外見を一貫して保ち、カメラを被写体の周囲で滑らかに動かし、自然な環境音を添える\",\"type\":\"all_reference\",\"image_url\":[\"https://example.com/character.jpg\",\"https://example.com/product.jpg\"],\"video_url\":[\"https://example.com/motion-reference.mp4\"],\"audio_url\":[\"https://example.com/music-reference.mp3\"],\"resolution\":\"720p\",\"video_length\":8,\"aspect_ratio\":\"16:9\",\"generate_audio\":true,\"output_format\":\"mov\"},\"out_task_id\":\"seedance2_5_flash_reference_123456\"}";
 
           struct curl_slist *headers = NULL;
           headers = curl_slist_append(headers, "Authorization: Bearer <token>");
@@ -649,7 +642,7 @@ curl --request POST \
           res = curl_easy_perform(curl);
 
           if(res != CURLE_OK) {
-              fprintf(stderr, "curl_easy_perform() failed: %s\n",
+              fprintf(stderr, "curl_easy_perform() が失敗しました: %s\n",
                       curl_easy_strerror(res));
           }
 
@@ -672,7 +665,7 @@ curl --request POST \
           NSDictionary *payload = @{
               @"model": @"seedance2_5_flash",
               @"params": @{
-                  @"prompt": @"シネマティックな製品ショートフィルム、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる",
+                  @"prompt": @"映画のような雰囲気の商品紹介ショート動画。人物と商品の外見を一貫して保ち、カメラを被写体の周囲で滑らかに動かし、自然な環境音を添える",
                   @"type": @"all_reference",
                   @"image_url": @[
                       @"https://example.com/character.jpg",
@@ -704,7 +697,7 @@ curl --request POST \
               dataTaskWithRequest:request
               completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
                   if (error) {
-                      NSLog(@"Error: %@", error);
+                      NSLog(@"エラー: %@", error);
                       return;
                   }
                   NSString *result = [[NSString alloc] initWithData:data
@@ -720,7 +713,7 @@ curl --request POST \
   ```
 
   ```ocaml OCaml
-  (* Requires cohttp and yojson libraries *)
+  (* cohttpとyojsonライブラリが必要 *)
   open Lwt
   open Cohttp
   open Cohttp_lwt_unix
@@ -730,7 +723,7 @@ curl --request POST \
   let payload = {|{
     "model": "seedance2_5_flash",
     "params": {
-      "prompt": "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる",
+      "prompt": "映画のような短い商品紹介動画。人物と商品の外見を一貫させ、カメラがその周囲を滑らかに回り込み、自然な環境音を添える。",
       "type": "all_reference",
       "image_url": [
         "https://example.com/character.jpg",
@@ -775,7 +768,7 @@ curl --request POST \
     final payload = {
           "model": "seedance2_5_flash",
           "params": {
-              "prompt": "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる",
+              "prompt": "映画のような短い商品紹介動画。人物と商品の外見を一貫させ、カメラがその周囲を滑らかに回り込み、自然な環境音を添える。",
               "type": "all_reference",
               "image_url": ["https://example.com/character.jpg", "https://example.com/product.jpg"],
               "video_url": ["https://example.com/motion-reference.mp4"],
@@ -811,7 +804,7 @@ curl --request POST \
   payload <- list(
     model = "seedance2_5_flash",
     params = list(
-      prompt = "シネマティックな製品ショート動画、人物と商品の外観の一貫性を保ち、カメラが滑らかに回り込み、自然な環境音を合わせる",
+      prompt = "映画のような短い商品紹介動画。人物と商品の外見を一貫させ、カメラがその周囲を滑らかに回り込み、自然な環境音を添える。",
       type = "all_reference",
       image_url = list(
         "https://example.com/character.jpg",
@@ -865,7 +858,7 @@ curl --request POST \
   ```json 400
   {
     "statusCode": 400,
-    "message": "video_length is not supported when type is edit",
+    "message": "typeがeditの場合、video_lengthはサポートされていません。",
     "data": null,
     "ok": true
   }
@@ -874,7 +867,7 @@ curl --request POST \
   ```json 401
   {
     "statusCode": 401,
-    "message": "Invalid API Key.",
+    "message": "APIキーが無効です。",
     "ok": false
   }
   ```
@@ -882,7 +875,7 @@ curl --request POST \
   ```json 433
   {
     "statusCode": 433,
-    "message": "not enough credits",
+    "message": "クレジットが不足しています",
     "data": null,
     "ok": true
   }
@@ -891,22 +884,22 @@ curl --request POST \
   ```json 500
   {
     "statusCode": 500,
-    "message": "Internal Server Error",
+    "message": "内部サーバーエラー",
     "data": null,
     "ok": true
   }
   ```
 </ResponseExample>
 
-## モード別の制限
+## 模式规则
 
-| type | 利用可能な素材 | 素材の制限 |
+| type | 使用可能な素材 | 素材の制限 |
 | --- | --- | --- |
-| `all_reference` | `image_url`、`video_url`、`audio_url` | 最大10枚の画像、5本の動画、5本の音声 |
-| `first_last_frame` | `image_url` | 1〜2枚の画像（順番に最初のフレーム、最後のフレーム）。`video_url`、`audio_url`は渡さないでください。アスペクト比は最初のフレームの画像に従います |
-| `edit` | `video_url` | 4〜30秒の元動画を1本指定してください。`video_length` と `aspect_ratio` を省略します |
-| `extend` | `video_url` | 2〜30秒の元動画を1本指定してください。`aspect_ratio` を省略します。追加した部分のみを返します |
+| `all_reference` | `image_url`、`video_url`、`audio_url` | 画像は最大10枚、動画と音声はそれぞれ最大5本 |
+| `first_last_frame` | `image_url` | 画像は1-2枚で、最初のフレーム、最後のフレームの順に指定します。`video_url`と`audio_url`は指定しないでください。アスペクト比は最初のフレームの画像に合わせます |
+| `edit` | `video_url` | 4–30秒の元動画を1本指定する必要があります。`video_length`と`aspect_ratio`は指定しないでください |
+| `extend` | `video_url` | 2–30秒の元動画を1本指定する必要があります。`aspect_ratio`は指定しないでください。追加された部分のみが返されます |
 
 <Warning>
-すべての素材のURLにパブリックネットワークから直接アクセスできることを確認してください。タスクは非同期で処理されるため、リクエストを送信したHTTP接続で最終的な動画の完了を待機しないでください。
+すべての素材のURLにインターネットから直接アクセスできることを確認してください。タスクは非同期で処理されるため、リクエストの送信に使用したHTTP接続で最終的な動画を待たないでください。
 </Warning>
