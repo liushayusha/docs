@@ -1,0 +1,162 @@
+---
+title: 'HappyWan Video Generation'
+description: 'Generate 2–45 second videos from text, reference materials, or first and last frames, at resolutions up to 1080p.'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+Explore another model, [HappyWan Prime](/en/api-reference/videos/happywan_prime/generation).
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  Get your API key from the <a href={apiKeyUrl} target="_blank">key management page</a>. Use the same key for submissions and queries.
+
+  `Authorization: Bearer $AIREITER_API_KEY`
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  `happywan`
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  Use a new task ID for each submission. The ID must be 1–64 characters long and may contain only English letters, digits, underscores, and hyphens. Save the ID to query the result.
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="Video Parameters">
+    <ParamField body="prompt" type="string" required>
+      Describe the subject's actions, the setting, the camera work, and the sound.
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference` — Use a prompt alone or add reference images, videos, and audio.
+      * `first_last_frame` — The first frame is required and the last frame is optional. Do not include reference video or audio in this mode.
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      Specify the output duration as a whole number from 2–45 seconds.
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      Allowed values — `480p`, `720p`, `1080p`
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. With `auto`, the model selects the aspect ratio based on the input media and the prompt.
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      Set to `false` to generate a silent video.
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      Use directly accessible public image URLs. Reference mode accepts up to 50 images. In first/last frame mode, provide 1–2 images, with the first frame followed by the optional last frame.
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      Available only in reference mode. Provide up to 10 MP4 or MOV clips, each 2–45 seconds long, with a combined duration of at most 45 seconds. Use public URLs that allow the clip duration to be read directly.
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      Available only in reference mode. Provide up to 10 WAV or MP3 clips, each 2–45 seconds long, with a combined duration of at most 45 seconds. Use public URLs.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<RequestExample>
+  ```bash Text to Video
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_text_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "In a fixed shot, a yellow rubber duck drifts slowly across a blue pond as small ripples spread across the surface.",
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false
+      }
+    }'
+  ```
+
+  ```bash First and Last Frames
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_frames_001",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "Keep the duck looking the same as the camera slowly moves closer to the water and transitions smoothly to the last frame.",
+        "image_url": [
+          "https://static.aireiter.com/content/cover/20261224/pD1iSwZwrIeZEHSnqaFGy.jpg",
+          "https://static.aireiter.com/content/cover/20261224/-oju4MzrgeFPwhWLllP3V.jpg"
+        ],
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5
+      }
+    }'
+  ```
+
+  ```bash Reference Video
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_ref_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "Match the speed at which the duck drifts in the reference video and set the scene on a lake at sunset.",
+        "video_url": [
+          "https://static.aireiter.com/content/hero/20261224/uPMCnSDgYRo_ZNBV3HzlA.mp4"
+        ],
+        "video_length": 5,
+        "resolution": "720p"
+      }
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+A `statusCode` of `200` in the response body indicates that the submission succeeded. The example below shows only some of the fields returned.
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "data": {
+      "out_task_id": "happywan_text_001",
+      "status": "pending"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务
+
+Use the `out_task_id` from the first example to call the [task status endpoint](/en/api-reference/tasks/status).
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header "Authorization: Bearer $AIREITER_API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "happywan_text_001"
+  }'
+```
+
+If the status is `pending` or `processing`, check again later. If the status is `completed`, the task succeeded and you can read the result from `data.output`. If the status is `failed`, stop polling and check `data.error`.

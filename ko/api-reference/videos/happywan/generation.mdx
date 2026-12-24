@@ -1,0 +1,162 @@
+---
+title: 'HappyWan 동영상 생성'
+description: '텍스트, 참조 자료 또는 시작 및 끝 프레임을 사용하여 2–45초 길이의 동영상을 생성하며, 최대 1080p를 지원합니다.'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+또 다른 모델인 [HappyWan Prime](/en/api-reference/videos/happywan_prime/generation)을 확인하세요.
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  <a href={apiKeyUrl} target="_blank">키 관리 페이지</a>에서 API 키를 발급받으세요. 제출과 조회에 동일한 키를 사용합니다.
+
+  `Authorization: Bearer $AIREITER_API_KEY`
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  `happywan`
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  제출할 때마다 새 작업 ID를 사용하세요. 영문자, 숫자, 밑줄 또는 하이픈만 사용할 수 있으며 길이는 1–64자여야 합니다. 결과를 조회할 때 사용할 수 있도록 이 ID를 저장하세요.
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="동영상 매개변수">
+    <ParamField body="prompt" type="string" required>
+      피사체의 동작, 주변 환경, 카메라 연출, 소리를 설명하세요.
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference` — 프롬프트만 입력하거나 참조 이미지, 동영상 및 오디오를 추가하세요.
+      * `first_last_frame` — 첫 프레임은 필수이고 마지막 프레임은 선택 사항입니다. 참조 동영상이나 오디오를 함께 사용하지 마세요.
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      출력 길이는 2–45초이며 정수로 지정합니다.
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      선택 가능한 값 — `480p`, `720p`, `1080p`
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. `auto`를 사용하면 모델이 입력 자료와 프롬프트에 따라 화면 비율을 선택합니다.
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      `false`로 설정하면 소리 없는 동영상을 생성할 수 있습니다.
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      공개 인터넷에서 직접 접근할 수 있는 이미지 링크를 사용하세요. 참조 모드에서는 최대 50장까지 사용할 수 있습니다. 첫 프레임 및 마지막 프레임 모드에서는 첫 프레임, 마지막 프레임 순으로 1–2장을 전달하세요.
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      참조 모드에서만 사용합니다. MP4 또는 MOV 파일을 최대 10개까지 사용할 수 있습니다. 각 파일의 길이는 2–45초이며 전체 길이는 45초를 초과할 수 없습니다. 재생 시간을 직접 확인할 수 있는 공개 링크를 사용하세요.
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      참조 모드에서만 사용합니다. WAV 또는 MP3 파일을 최대 10개까지 사용할 수 있습니다. 각 파일의 길이는 2–45초이며 전체 길이는 45초를 초과할 수 없습니다. 공개 링크를 제공하세요.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<RequestExample>
+  ```bash 텍스트로 동영상 생성
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_text_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "고정된 카메라 앵글에서 노란 고무 오리 한 마리가 파란 연못 위를 천천히 떠가고, 수면에는 작은 물결이 인다.",
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false
+      }
+    }'
+  ```
+
+  ```bash 첫 프레임 및 마지막 프레임
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_frames_001",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "오리의 외형을 일관되게 유지하면서 카메라가 천천히 수면에 가까워지고, 마지막 프레임으로 부드럽게 전환된다.",
+        "image_url": [
+          "https://static.aireiter.com/content/cover/20261224/pD1iSwZwrIeZEHSnqaFGy.jpg",
+          "https://static.aireiter.com/content/cover/20261224/-oju4MzrgeFPwhWLllP3V.jpg"
+        ],
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5
+      }
+    }'
+  ```
+
+  ```bash 참조 동영상
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan",
+      "out_task_id": "happywan_ref_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "참조 동영상에서 오리가 떠가는 속도를 참고해 장면을 해 질 무렵의 호수 수면으로 바꾼다.",
+        "video_url": [
+          "https://static.aireiter.com/content/hero/20261224/uPMCnSDgYRo_ZNBV3HzlA.mp4"
+        ],
+        "video_length": 5,
+        "resolution": "720p"
+      }
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+응답 본문의 `statusCode`가 `200`이면 제출에 성공한 것입니다. 아래에는 반환 필드 중 일부만 표시됩니다.
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "data": {
+      "out_task_id": "happywan_text_001",
+      "status": "pending"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务
+
+첫 번째 예제의 `out_task_id`를 사용하여 [작업 조회 API](/en/api-reference/tasks/status)를 호출합니다.
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header "Authorization: Bearer $AIREITER_API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "happywan_text_001"
+  }'
+```
+
+상태가 `pending` 또는 `processing`이면 잠시 후 다시 조회합니다. `completed`는 성공을 의미하며, `data.output`에서 결과를 읽습니다. `failed`이면 조회를 중단하고 `data.error`를 확인합니다.

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "__frontmatter__",
+    "hash": "991f2b65",
+    "index": 0
+  },
+  {
+    "id": "__prologue__",
+    "hash": "22647a4d",
+    "index": 1
+  },
+  {
+    "id": "section-0-authorizations",
+    "hash": "5d9453ad",
+    "index": 2
+  },
+  {
+    "id": "section-1-body",
+    "hash": "f6fac6f9",
+    "index": 3
+  },
+  {
+    "id": "section-2-response",
+    "hash": "4195ddef",
+    "index": 4
+  },
+  {
+    "id": "section-3-查询任务",
+    "hash": "b27fa87a",
+    "index": 5
+  }
+]

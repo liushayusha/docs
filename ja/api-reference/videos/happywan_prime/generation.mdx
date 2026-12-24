@@ -1,0 +1,186 @@
+---
+title: 'HappyWan Prime 動画生成'
+description: 'テキスト、参考素材、または最初と最後のフレームを使って、2–45秒の動画を生成できます。最大4K HDRに対応しています。'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+別のモデル [HappyWan](/en/api-reference/videos/happywan/generation) を確認する。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  <a href={apiKeyUrl} target="_blank">キー管理ページ</a>で API キーを取得します。送信と照会には同じキーを使用します。
+
+  `Authorization: Bearer $AIREITER_API_KEY`
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  `happywan_prime`
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  送信するたびに新しいタスクIDを使用してください。使用できる文字は半角英字、数字、アンダースコア、ハイフンのみで、長さは1–64文字です。結果を照会するために、このIDを保存してください。
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="動画パラメータ">
+    <ParamField body="prompt" type="string" required>
+      被写体の動き、周囲の環境、カメラワーク、音を記述してください。
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference` — プロンプトのみを入力するか、参照用の画像、動画、音声を追加します。
+      * `first_last_frame` — 開始フレームは必須、終了フレームは任意です。参照動画や参照音声を併用しないでください。
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      出力動画の長さは2–45秒の範囲で、整数で指定します。
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      指定可能な値 — `480p`, `720p`, `1080p`, `4K`
+    </ParamField>
+
+    <ParamField body="dynamic_range" type="string" default="sdr">
+      HDRは4Kでのみ利用できます。`resolution`を`4K`に設定し、`dynamic_range`を`hdr`に設定してください。省略すると`sdr`が使用されます。
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`。`auto`を指定すると、モデルが素材とプロンプトに基づいてアスペクト比を選択します。
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      `false`に設定すると、音声のない動画を生成できます。
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      インターネットから直接アクセスできる画像URLを使用してください。参照モードでは最大50枚まで指定できます。開始・終了フレームモードでは、開始フレーム、終了フレームの順に1–2枚を指定してください。
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      参照モードでのみ使用できます。MP4またはMOVの動画を最大10本まで指定できます。各動画は2–45秒で、合計は45秒以内です。動画の長さを直接取得できる公開URLを使用してください。
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      参照モードでのみ使用できます。WAVまたはMP3の音声ファイルを最大10個まで指定できます。各ファイルは2–45秒で、合計は45秒以内です。公開URLを指定してください。
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<RequestExample>
+  ```bash テキストから動画を生成
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_text_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "固定カメラの映像で、黄色いゴム製のアヒルが青い池をゆっくりと漂い、水面に小さな波紋が広がる。",
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false
+      }
+    }'
+  ```
+
+  ```bash 開始・終了フレーム
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_frames_001",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "アヒルの外見を一定に保ち、カメラがゆっくりと水面に近づきながら、終了フレームへ滑らかに移行する。",
+        "image_url": [
+          "https://static.aireiter.com/content/cover/20261224/pD1iSwZwrIeZEHSnqaFGy.jpg",
+          "https://static.aireiter.com/content/cover/20261224/-oju4MzrgeFPwhWLllP3V.jpg"
+        ],
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5
+      }
+    }'
+  ```
+
+  ```bash 参照動画
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_ref_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "アヒルが漂う速さは参照動画に合わせ、シーンを夕日に照らされた湖面に変える。",
+        "video_url": [
+          "https://static.aireiter.com/content/hero/20261224/uPMCnSDgYRo_ZNBV3HzlA.mp4"
+        ],
+        "video_length": 5,
+        "resolution": "720p"
+      }
+    }'
+  ```
+
+  ```bash 4K HDR
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_hdr_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "固定カメラの映像で、黄色いゴム製のアヒルが青い池をゆっくりと漂い、水面に小さな波紋が広がる。",
+        "resolution": "4K",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false,
+        "dynamic_range": "hdr"
+      }
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+レスポンスボディの `statusCode` が `200` の場合、リクエストの送信に成功したことを示します。以下では、返されるフィールドの一部のみを示します。
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "data": {
+      "out_task_id": "happywan_prime_text_001",
+      "status": "pending"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务
+
+最初の例の `out_task_id` を使用して、[タスクのステータス照会 API](/en/api-reference/tasks/status) を呼び出します。
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header "Authorization: Bearer $AIREITER_API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "happywan_prime_text_001"
+  }'
+```
+
+ステータスが `pending` または `processing` の場合は、しばらくしてから再度照会します。`completed` は成功を示します。`data.output` から結果を取得します。`failed` の場合は、照会を終了し、`data.error` を確認します。

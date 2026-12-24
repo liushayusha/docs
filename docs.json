@@ -417,6 +417,14 @@
                 ]
               },
               {
+                "group": "HappyWan",
+                "icon": "video",
+                "pages": [
+                  "zh/api-reference/videos/happywan/generation",
+                  "zh/api-reference/videos/happywan_prime/generation"
+                ]
+              },
+              {
                 "group": "Wan 3.0",
                 "icon": "video",
                 "pages": [
@@ -926,6 +934,14 @@
                 "pages": [
                   "en/api-reference/videos/minimax-h3/generation",
                   "en/api-reference/videos/minimax-h3/turbo"
+                ]
+              },
+              {
+                "group": "HappyWan",
+                "icon": "video",
+                "pages": [
+                  "en/api-reference/videos/happywan/generation",
+                  "en/api-reference/videos/happywan_prime/generation"
                 ]
               },
               {
@@ -1441,6 +1457,14 @@
                 ]
               },
               {
+                "group": "HappyWan",
+                "icon": "video",
+                "pages": [
+                  "ja/api-reference/videos/happywan/generation",
+                  "ja/api-reference/videos/happywan_prime/generation"
+                ]
+              },
+              {
                 "group": "Wan 3.0",
                 "icon": "video",
                 "pages": [
@@ -1950,6 +1974,14 @@
                 "pages": [
                   "ko/api-reference/videos/minimax-h3/generation",
                   "ko/api-reference/videos/minimax-h3/turbo"
+                ]
+              },
+              {
+                "group": "HappyWan",
+                "icon": "video",
+                "pages": [
+                  "ko/api-reference/videos/happywan/generation",
+                  "ko/api-reference/videos/happywan_prime/generation"
                 ]
               },
               {

@@ -1,0 +1,187 @@
+---
+title: 'HappyWan Prime 视频生成'
+description: '用文字、参考素材或首尾帧生成 2–45 秒视频，最高支持 4K HDR。'
+api: 'POST https://aireiter.com/api/openapi/submit'
+---
+
+import { apiKeyUrl } from '/snippets/_variables.mdx';
+
+查看另一款模型 [HappyWan](/zh/api-reference/videos/happywan/generation)。
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required>
+  在 <a href={apiKeyUrl} target="_blank">密钥管理页</a>获取 API Key。提交和查询使用同一个密钥。
+
+  `Authorization: Bearer $AIREITER_API_KEY`
+</ParamField>
+
+## Body
+
+<ParamField body="model" type="string" required>
+  `happywan_prime`
+</ParamField>
+
+<ParamField body="out_task_id" type="string" required>
+  每次提交使用新的任务 ID。仅允许 1–64 个英文字母、数字、下划线或短横线。请保存该 ID 以查询结果。
+</ParamField>
+
+<ParamField body="params" type="object" required>
+  <Expandable title="视频参数">
+    <ParamField body="prompt" type="string" required>
+      描述主体动作、环境、镜头和声音。
+    </ParamField>
+
+    <ParamField body="type" type="string" default="all_reference">
+      * `all_reference` — 仅输入提示词，或添加参考图片、视频和音频。
+      * `first_last_frame` — 首帧必填，尾帧可选。请勿混用参考视频或音频。
+    </ParamField>
+
+    <ParamField body="video_length" type="integer" default="5">
+      输出时长为 2–45 秒，取整数。
+    </ParamField>
+
+    <ParamField body="resolution" type="string" default="720p">
+      可选值 — `480p`, `720p`, `1080p`, `4K`
+    </ParamField>
+
+    <ParamField body="dynamic_range" type="string" default="sdr">
+      仅 4K 支持 HDR。设置 `resolution` 为 `4K`，并将 `dynamic_range` 设为 `hdr`。省略时使用 `sdr`。
+    </ParamField>
+
+    <ParamField body="aspect_ratio" type="string" default="auto">
+      `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`. 使用 `auto` 时，模型根据素材和提示词选择画幅。
+    </ParamField>
+
+    <ParamField body="generate_audio" type="boolean" default="true">
+      设为 `false` 可生成无声视频。
+    </ParamField>
+
+    <ParamField body="image_url" type="string | string[]">
+      使用公网可直接访问的图片链接。参考模式最多 50 张。首尾帧模式按首帧、尾帧的顺序传入 1–2 张。
+    </ParamField>
+
+    <ParamField body="video_url" type="string | string[]">
+      仅用于参考模式。最多 10 段 MP4 或 MOV，每段 2–45 秒，合计不超过 45 秒。请使用可直接读取时长的公开链接。
+    </ParamField>
+
+    <ParamField body="audio_url" type="string | string[]">
+      仅用于参考模式。最多 10 段 WAV 或 MP3，每段 2–45 秒，合计不超过 45 秒。请提供公开链接。
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<RequestExample>
+  ```bash 文生视频
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_text_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "固定镜头下，一只黄色橡皮鸭缓缓漂过蓝色池塘，水面泛起细小涟漪。",
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false
+      }
+    }'
+  ```
+
+  ```bash 首尾帧
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_frames_001",
+      "params": {
+        "type": "first_last_frame",
+        "prompt": "保持鸭子的外观一致，镜头缓慢靠近水面，平滑过渡到尾帧。",
+        "image_url": [
+          "https://static.aireiter.com/content/cover/20261224/pD1iSwZwrIeZEHSnqaFGy.jpg",
+          "https://static.aireiter.com/content/cover/20261224/-oju4MzrgeFPwhWLllP3V.jpg"
+        ],
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "video_length": 5
+      }
+    }'
+  ```
+
+  ```bash 参考视频
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_ref_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "参考视频中鸭子的漂移速度，把场景改成落日下的湖面。",
+        "video_url": [
+          "https://static.aireiter.com/content/hero/20261224/uPMCnSDgYRo_ZNBV3HzlA.mp4"
+        ],
+        "video_length": 5,
+        "resolution": "720p"
+      }
+    }'
+  ```
+
+  ```bash 4K HDR
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header "Authorization: Bearer $AIREITER_API_KEY" \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "happywan_prime",
+      "out_task_id": "happywan_prime_hdr_001",
+      "params": {
+        "type": "all_reference",
+        "prompt": "固定镜头下，一只黄色橡皮鸭缓缓漂过蓝色池塘，水面泛起细小涟漪。",
+        "resolution": "4K",
+        "aspect_ratio": "16:9",
+        "video_length": 5,
+        "generate_audio": false,
+        "dynamic_range": "hdr"
+      }
+    }'
+  ```
+</RequestExample>
+
+## Response
+
+响应体中的 `statusCode` 为 `200` 表示提交成功。下方仅展示部分返回字段。
+
+<ResponseExample>
+  ```json 200
+  {
+    "statusCode": 200,
+    "data": {
+      "out_task_id": "happywan_prime_text_001",
+      "status": "pending"
+    }
+  }
+  ```
+</ResponseExample>
+
+## 查询任务
+
+使用第一个示例中的 `out_task_id` 调用 [任务查询接口](/zh/api-reference/tasks/status)。
+
+```bash
+curl --request POST \
+  --url https://aireiter.com/api/openapi/query \
+  --header "Authorization: Bearer $AIREITER_API_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "out_task_id": "happywan_prime_text_001"
+  }'
+```
+
+状态为 `pending` 或 `processing` 时稍后再查。`completed` 表示成功，从 `data.output` 读取结果。若为 `failed`，停止查询并检查 `data.error`。
