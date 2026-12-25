@@ -6,6 +6,7 @@ description: |
     - 텍스트-이미지 / 이미지-이미지 / 참조 이미지 편집 지원, 참조 이미지 최대 10장
     - 14가지 비율 지원(auto 포함), aspect_ratio로 전달
     - resolution 단계 1K / 2K / 4K 및 API 전용 size 사용자 지정 픽셀 지원
+    - background를 transparent로 설정하면 배경이 투명한 PNG를 생성할 수 있습니다
     - GIF 애니메이션 출력 지원: output_format에 gif 전달, 프레임 수(2–9) 및 프레임당 시간 설정 가능
     - 매 요청마다 1장의 이미지(PNG 또는 GIF) 반환
     - 제출된 prompt는 플랫폼 민감어/안전성 검토를 거치며, 규정 위반 콘텐츠는 즉시 거부됨
@@ -16,7 +17,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <Note>
 GPT-Image 2.6은 AIReiter에서 `gpt_image_2_6_flare`와 `gpt_image_2_6_sunburst`라는 두 가지 모델 이름을 가지며, 별도의 `gpt_image_2_6`은 없습니다. 두 모델의 파라미터는 완전히 동일합니다.
 
-`output_format`은 `png`(기본값) 또는 `gif`를 선택할 수 있습니다. 본 인터페이스에서는 `quality`, `output_n`, `background`를 제공하지 않으며, SVG 벡터 이미지 및 마스크 / 영역 선택 부분 편집도 지원하지 않습니다.
+`output_format`은 `png`(기본값) 또는 `gif`를 선택할 수 있습니다. 본 인터페이스에서는 `quality`와 `output_n`을 제공하지 않으며, SVG 벡터 이미지 및 마스크 / 영역 선택 부분 편집도 지원하지 않습니다.
 </Note>
 
 ## Authorizations
@@ -55,7 +56,6 @@ GPT-Image 2.6은 AIReiter에서 `gpt_image_2_6_flare`와 `gpt_image_2_6_sunburst
 
       * 중국어 및 영어를 지원하며, 상세하게 설명하는 것을 권장합니다.
       * 이미지를 수정할 때는 수정할 부분과 반드시 유지해야 할 부분을 명확히 작성해 주세요.
-      * 투명한 배경이 필요한 경우 프롬프트에 직접 명시해 주세요(예: "transparent background"). 투명 여부는 모델에 의해 결정됩니다.
       * 제출 전 플랫폼의 금칙어 / 안전 검수를 거치며, 위반 콘텐츠가 감지되면 즉시 오류가 반환됩니다.
     </ParamField>
 
@@ -68,6 +68,15 @@ GPT-Image 2.6은 AIReiter에서 `gpt_image_2_6_flare`와 `gpt_image_2_6_sunburst
       <Warning>
         `gif`인 경우 `image_url` 참조 이미지를 지원하지 않으며(전달 시 작업 실패), `resolution`을 사용하지 않습니다. `aspect_ratio`는 `auto`, `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`만 지원하며 다른 비율을 전달하면 400이 반환됩니다.
       </Warning>
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      Flare와 Sunburst 모두 PNG 출력 시 배경을 설정할 수 있습니다.
+
+      * `auto` - 모델이 배경을 자동으로 결정합니다. 이 필드를 생략하면 기본으로 적용됩니다.
+      * `transparent` - 알파 채널이 있는 투명 배경 PNG를 생성합니다.
+
+      `output_format`이 `gif`이면 `background`를 생략하세요. `auto`를 포함해 어떤 값이든 지정하면 400 오류가 반환됩니다.
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
@@ -244,6 +253,24 @@ curl --request POST \
         "resolution": "1K"
       },
       "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```bash cURL (투명 배경 PNG)
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "gpt_image_2_6_flare",
+      "params": {
+        "prompt": "중앙에 선명한 윤곽의 빨간 오각별 하나, 그림자 없음",
+        "output_format": "png",
+        "background": "transparent",
+        "aspect_ratio": "1:1",
+        "resolution": "1K"
+      },
+      "out_task_id": "my_task_transparent_001"
     }'
   ```
 

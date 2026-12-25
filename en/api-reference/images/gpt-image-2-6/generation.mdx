@@ -6,6 +6,7 @@ description: |
     - Supports text-to-image / image-to-image / reference image editing, with up to 10 reference images
     - Supports 14 aspect ratios (including auto), passed via aspect_ratio
     - Supports resolution tiers of 1K / 2K / 4K, as well as API-exclusive custom size in pixels
+    - Set background to transparent for a PNG with a transparent background
     - Supports animated GIF output: pass gif to output_format, with configurable frame count (2–9) and duration per frame
     - Each request returns 1 image (PNG or GIF)
     - Submitted prompts undergo platform sensitive word / safety review, and violating content will be directly rejected
@@ -16,7 +17,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <Note>
 GPT-Image 2.6 has two model names in AIReiter: `gpt_image_2_6_flare` and `gpt_image_2_6_sunburst`, with no standalone `gpt_image_2_6`. The parameters for both models are completely identical.
 
-`output_format` can be `png` (default) or `gif`. This endpoint does not expose `quality`, `output_n`, or `background`, nor does it support SVG vector graphics and mask / selection local editing.
+`output_format` can be `png` (default) or `gif`. This endpoint does not expose `quality` or `output_n`, nor does it support SVG vector graphics and mask / selection local editing.
 </Note>
 
 ## Authorizations
@@ -55,7 +56,6 @@ GPT-Image 2.6 has two model names in AIReiter: `gpt_image_2_6_flare` and `gpt_im
 
       * Supports both Chinese and English; detailed descriptions are recommended
       * When editing images, clearly state what to change and what must remain unchanged
-      * If a transparent background is needed, specify it directly in the prompt (e.g., "transparent background"); whether it is transparent is determined by the model
       * Submissions undergo platform sensitive word / safety review beforehand; hitting violating content will directly return an error
     </ParamField>
 
@@ -68,6 +68,15 @@ GPT-Image 2.6 has two model names in AIReiter: `gpt_image_2_6_flare` and `gpt_im
       <Warning>
         When set to `gif`, `image_url` reference images are not supported (passing them will cause the task to fail), `resolution` is not used, and `aspect_ratio` only supports `auto`, `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, and `2:3` (passing other aspect ratios returns 400).
       </Warning>
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      Both Flare and Sunburst support this setting for PNG output.
+
+      * `auto` - Let the model choose the background. This is the default if you omit the field.
+      * `transparent` - Generate a transparent PNG with an alpha channel.
+
+      Omit `background` when `output_format` is `gif`. Any value, including `auto`, returns a 400 error.
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
@@ -244,6 +253,24 @@ In actual testing, a single 1K image takes about 25–45 seconds to complete, an
         "resolution": "1K"
       },
       "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```bash cURL (Transparent PNG)
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "gpt_image_2_6_flare",
+      "params": {
+        "prompt": "A single centered red five-pointed star with crisp edges and no shadow",
+        "output_format": "png",
+        "background": "transparent",
+        "aspect_ratio": "1:1",
+        "resolution": "1K"
+      },
+      "out_task_id": "my_task_transparent_001"
     }'
   ```
 

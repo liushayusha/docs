@@ -6,6 +6,7 @@ description: |
     - 支持文生图 / 图生图 / 参考图编辑，参考图最多 10 张
     - 支持 14 种比例（含 auto），通过 aspect_ratio 传入
     - 支持 resolution 档位 1K / 2K / 4K，以及 API 专用 size 自定义像素
+    - 支持透明背景 PNG，设置 background 为 transparent
     - 支持 GIF 动图输出：output_format 传 gif，可设帧数（2–9）与每帧时长
     - 每次请求返回 1 张图片（PNG 或 GIF）
     - 提交的 prompt 会经过平台敏感词 / 安全审核，违规内容会被直接拒绝
@@ -17,7 +18,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <Note>
 GPT-Image 2.6 在 AIReiter 中有两个模型名称：`gpt_image_2_6_flare` 和 `gpt_image_2_6_sunburst`，没有单独的 `gpt_image_2_6`。两个模型的参数完全相同。
 
-`output_format` 可选 `png`（默认）或 `gif`。本接口不开放 `quality`、`output_n`、`background`，也不支持 SVG 矢量图和蒙版 / 圈选局部编辑。
+`output_format` 可选 `png`（默认）或 `gif`。本接口不开放 `quality`、`output_n`，也不支持 SVG 矢量图和蒙版 / 圈选局部编辑。
 </Note>
 
 ## Authorizations
@@ -56,7 +57,6 @@ GPT-Image 2.6 在 AIReiter 中有两个模型名称：`gpt_image_2_6_flare` 和 
 
       * 支持中英文，建议详细描述
       * 改图时写清要改什么、哪些必须保持不变
-      * 需要透明背景时，请直接在提示词中说明（如 "transparent background"），是否透明由模型决定
       * 提交前会经过平台敏感词 / 安全审核，命中违规内容会直接返回错误
     </ParamField>
 
@@ -69,6 +69,15 @@ GPT-Image 2.6 在 AIReiter 中有两个模型名称：`gpt_image_2_6_flare` 和 
       <Warning>
         `gif` 时不支持 `image_url` 参考图（传入会导致任务失败），不使用 `resolution`，`aspect_ratio` 仅支持 `auto`、`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3`，传入其他比例返回 400。
       </Warning>
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      PNG 背景模式。Flare 和 Sunburst 均支持。
+
+      * `auto` - 自动决定背景。省略此参数时使用此模式。
+      * `transparent` - 生成带 Alpha 通道的透明背景 PNG。
+
+      当 `output_format` 为 `gif` 时，请省略 `background`。即使传入 `auto` 也会返回 400。
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
@@ -245,6 +254,24 @@ curl --request POST \
         "resolution": "1K"
       },
       "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```bash cURL（透明背景 PNG）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "gpt_image_2_6_flare",
+      "params": {
+        "prompt": "一颗居中的红色五角星，边缘清晰，无阴影",
+        "output_format": "png",
+        "background": "transparent",
+        "aspect_ratio": "1:1",
+        "resolution": "1K"
+      },
+      "out_task_id": "my_task_transparent_001"
     }'
   ```
 

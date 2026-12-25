@@ -6,6 +6,7 @@ description: |
     - Text-to-Image / Image-to-Image / 参照画像編集に対応、参照画像は最大10枚
     - 14種類のアスペクト比（autoを含む）に対応、aspect_ratio で指定
     - resolution レベル 1K / 2K / 4K、およびAPI専用のカスタムピクセル size に対応
+    - background に transparent を指定すると背景透過 PNG を生成できます
     - GIFアニメーション出力に対応：output_format に gif を指定、フレーム数（2–9）および各フレームの表示時間を設定可能
     - 1回のリクエストにつき1枚の画像（PNGまたはGIF）を返却
     - 送信された prompt はプラットフォームのNGワード／安全性審査を受け、違反コンテンツは直接拒絶されます
@@ -16,7 +17,7 @@ import { apiKeyUrl } from '/snippets/_variables.mdx';
 <Note>
 GPT-Image 2.6 には AIReiter 内で2つのモデル名があります：`gpt_image_2_6_flare` と `gpt_image_2_6_sunburst`。単独の `gpt_image_2_6` はありません。両モデルのパラメータは完全に同一です。
 
-`output_format` は `png`（デフォルト）または `gif` を選択できます。本インターフェースでは `quality`、`output_n`、`background` は提供されておらず、SVGベクター画像やマスク / 囲み選択による部分編集もサポートしていません。
+`output_format` は `png`（デフォルト）または `gif` を選択できます。本インターフェースでは `quality`、`output_n` は提供されておらず、SVGベクター画像やマスク / 囲み選択による部分編集もサポートしていません。
 </Note>
 
 ## Authorizations
@@ -55,7 +56,6 @@ GPT-Image 2.6 には AIReiter 内で2つのモデル名があります：`gpt_im
 
       * 中国語および英語に対応しています。詳細な説明を推奨します
       * 画像編集時は、変更する箇所と維持すべき箇所を明確に記述してください
-      * 透過背景が必要な場合は、プロンプト内で直接指定してください（例："transparent background"）。透過されるかどうかはモデルによって決定されます
       * 送信前にプラットフォームのNGワードおよび安全性審査が行われ、違反コンテンツに該当する場合は直接エラーが返されます
     </ParamField>
 
@@ -68,6 +68,15 @@ GPT-Image 2.6 には AIReiter 内で2つのモデル名があります：`gpt_im
       <Warning>
         `gif` の場合、`image_url` 参照画像はサポートされません（指定するとタスクが失敗します）。また `resolution` は使用されず、`aspect_ratio` は `auto`、`1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3` のみサポートされます。その他の比率を指定すると 400 が返されます。
       </Warning>
+    </ParamField>
+
+    <ParamField body="background" type="string" default="auto">
+      PNG の背景設定です。Flare と Sunburst の両方で使用できます。
+
+      * `auto` - 背景をモデルが自動で決定します。省略時はこの設定になります。
+      * `transparent` - アルファチャンネル付きの背景透過 PNG を生成します。
+
+      `output_format` が `gif` の場合は `background` を省略してください。`auto` を指定した場合も 400 エラーになります。
     </ParamField>
 
     <ParamField body="image_url" type="string[]">
@@ -244,6 +253,24 @@ curl --request POST \
         "resolution": "1K"
       },
       "out_task_id": "my_task_123456"
+    }'
+  ```
+
+  ```bash cURL（背景透過 PNG）
+  curl --request POST \
+    --url https://aireiter.com/api/openapi/submit \
+    --header 'Authorization: Bearer <token>' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "model": "gpt_image_2_6_flare",
+      "params": {
+        "prompt": "中央に赤い五芒星を一つ。輪郭はくっきりと、影なし",
+        "output_format": "png",
+        "background": "transparent",
+        "aspect_ratio": "1:1",
+        "resolution": "1K"
+      },
+      "out_task_id": "my_task_transparent_001"
     }'
   ```
 
